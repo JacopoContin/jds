@@ -99,6 +99,16 @@ const light = vars(/:root,\s*\.light\s*{([^}]*)}/)
 const dark = vars(/\.dark\s*{([^}]*)}/)
 const { radius, ...lightColors } = light
 
+/**
+ * Streamdown styles its markdown with Tailwind classes, which Tailwind only generates when told
+ * to scan the package. Paths are relative to the stylesheet: app/ first, then src/app/.
+ */
+const streamdownSources = Object.fromEntries(
+  ["..", "../.."].flatMap((up) =>
+    ["streamdown", "@streamdown/code"].map((pkg) => [`@source "${up}/node_modules/${pkg}/dist/*.js"`, {}]),
+  ),
+)
+
 const items: object[] = [
   {
     name: "style",
@@ -198,6 +208,7 @@ const items: object[] = [
     title: c.title,
     description: c.description,
     ...analyze(c.files),
+    ...(c.slug === "response" && { css: streamdownSources }),
     files: c.files.map((path) => ({ path, type: fileType(path) })),
   })),
   // Recipes install as blocks: their own files land together in components/<slug>/ so relative

@@ -17,6 +17,7 @@ const releases = [
           "toFileList turns the composer's files into what useChat's sendMessage takes. The AI SDK guide now covers attachments and approvals.",
           "Agent inbox works on phones: open a run, decide, and go back to the list.",
           "Build an experience exports code that compiles as pasted, with a button that opens the side panel, and ⌘K questions that go to it.",
+          "Response installs with its list, table and code styles, so bullets no longer get cut off in installed apps.",
           "Slider renders one thumb for a single value, not two, and passes its label to the thumb. Studio and Agent settings controls are labelled.",
           "Color presets meet 4.5:1 text contrast: dark text on blue, violet and rose in dark mode, and deeper rose and emerald in light mode. The design check now covers presets.",
         ],
