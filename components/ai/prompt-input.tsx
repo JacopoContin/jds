@@ -12,6 +12,16 @@ import { spring } from "@/lib/motion"
 /** Mirrors the AI SDK `useChat` status so it can be passed straight through. */
 type ChatStatus = "ready" | "submitted" | "streaming" | "error"
 
+/**
+ * The composer's files as the FileList that useChat's sendMessage takes:
+ * sendMessage({ text, files: toFileList(files) }).
+ */
+function toFileList(files: File[]): FileList {
+  const transfer = new DataTransfer()
+  files.forEach((file) => transfer.items.add(file))
+  return transfer.files
+}
+
 type PromptInputContextValue = {
   value: string
   setValue: (value: string) => void
@@ -462,6 +472,7 @@ export {
   PromptInputHeader,
   PromptInputFooter,
   PromptInputOption,
+  toFileList,
   usePromptInput,
   type ChatStatus,
   type PromptInputContextItem,

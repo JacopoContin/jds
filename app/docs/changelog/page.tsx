@@ -11,6 +11,17 @@ const releases = [
     summary: "Voice Orb Studio, Prompt Input Studio, and recipes.",
     sections: [
       {
+        title: "Fixed",
+        items: [
+          "Tool Call handles the AI SDK's approval states (needs approval, answered, denied) instead of crashing on them.",
+          "toFileList turns the composer's files into what useChat's sendMessage takes. The AI SDK guide now covers attachments and approvals.",
+          "Agent inbox works on phones: open a run, decide, and go back to the list.",
+          "Build an experience exports code that compiles as pasted, with a button that opens the side panel, and ⌘K questions that go to it.",
+          "Slider renders one thumb for a single value, not two, and passes its label to the thumb. Studio and Agent settings controls are labelled.",
+          "Color presets meet 4.5:1 text contrast: dark text on blue, violet and rose in dark mode, and deeper rose and emerald in light mode. The design check now covers presets.",
+        ],
+      },
+      {
         title: "Changed",
         items: [
           "Particles are now recipes: every one installs with shadcn add as a block, and /particles redirects to /recipes.",

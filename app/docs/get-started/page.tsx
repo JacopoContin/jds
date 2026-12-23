@@ -94,10 +94,14 @@ const mono = Geist_Mono({ variable: "--font-mono", subsets: ["latin"] })
       <H2>Using with the AI SDK</H2>
       <P>
         <Code>PromptInput</Code> status and <Code>ToolCall</Code> states use the AI SDK&apos;s strings, so values pass
-        straight through.
+        straight through. <Code>useChat</Code> comes from <Code>@ai-sdk/react</Code>; <Code>isToolUIPart</Code>,{" "}
+        <Code>getToolName</Code> and the approval helper come from <Code>ai</Code>.
       </P>
       <CodeBlock
-        code={`const { messages, status, sendMessage, stop } = useChat()
+        code={`const { messages, status, sendMessage, stop, addToolApprovalResponse } = useChat({
+  // Carry on once every approval has an answer.
+  sendAutomaticallyWhen: lastAssistantMessageIsCompleteWithApprovalResponses,
+})
 
 {messages.map((m) => (
   <Message key={m.id} from={m.role}>
@@ -110,17 +114,26 @@ const mono = Geist_Mono({ variable: "--font-mono", subsets: ["latin"] })
             <ReasoningContent>{part.text}</ReasoningContent>
           </Reasoning>
         )
-        if (part.type.startsWith("tool-")) return (
-          <ToolCall key={i}>
-            <ToolCallHeader name={part.type.slice(5)} state={part.state} />
-          </ToolCall>
+        if (isToolUIPart(part)) return (
+          <React.Fragment key={i}>
+            <ToolCall>
+              <ToolCallHeader name={getToolName(part)} state={part.state} />
+            </ToolCall>
+            {part.state === "approval-requested" && (
+              <Approval
+                title={getToolName(part)}
+                onApprove={() => addToolApprovalResponse({ id: part.approval.id, approved: true })}
+                onDeny={() => addToolApprovalResponse({ id: part.approval.id, approved: false })}
+              />
+            )}
+          </React.Fragment>
         )
       })}
     </MessageContent>
   </Message>
 ))}
 
-<PromptInput status={status} onSubmit={({ text }) => sendMessage({ text })}>
+<PromptInput status={status} onSubmit={({ text, files }) => sendMessage({ text, files: toFileList(files) })}>
   <PromptInputTextarea />
   <PromptInputToolbar>
     <PromptInputTools />

@@ -85,9 +85,9 @@ export default function AgentSettings() {
                       <FieldDescription>Sent with every conversation as the system prompt.</FieldDescription>
                     </Field>
                     <Field>
-                      <FieldLabel>Model</FieldLabel>
+                      <FieldLabel htmlFor="s-model">Model</FieldLabel>
                       <Select items={models} defaultValue="sonnet">
-                        <SelectTrigger className="w-60">
+                        <SelectTrigger id="s-model" className="w-60">
                           <SelectValue />
                         </SelectTrigger>
                         <SelectContent>
@@ -101,10 +101,11 @@ export default function AgentSettings() {
                     </Field>
                     <Field>
                       <div className="flex justify-between text-sm">
-                        <FieldLabel>Temperature</FieldLabel>
+                        <FieldLabel id="s-temperature">Temperature</FieldLabel>
                         <span className="font-mono text-muted-foreground tabular-nums">{temperature.toFixed(1)}</span>
                       </div>
                       <Slider
+                        aria-labelledby="s-temperature"
                         value={temperature}
                         onValueChange={(v) => setTemperature(v as number)}
                         min={0}
@@ -113,8 +114,8 @@ export default function AgentSettings() {
                       />
                       <FieldDescription>Lower is more predictable. Keep it low for support.</FieldDescription>
                     </Field>
-                    <NumberField defaultValue={2048} min={256} max={8192} step={256} className="w-48">
-                      <Label>Max reply length (tokens)</Label>
+                    <NumberField id="s-max-tokens" defaultValue={2048} min={256} max={8192} step={256} className="w-48">
+                      <Label htmlFor="s-max-tokens">Max reply length (tokens)</Label>
                       <NumberFieldGroup>
                         <NumberFieldDecrement />
                         <NumberFieldInput />

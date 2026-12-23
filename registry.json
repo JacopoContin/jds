@@ -423,7 +423,7 @@
         },
         "dark": {
           "primary": "oklch(0.65 0.18 259.8)",
-          "primary-foreground": "oklch(0.985 0 0)",
+          "primary-foreground": "oklch(0.2 0.04 260)",
           "ring": "oklch(0.65 0.18 259.8)"
         }
       }
@@ -441,7 +441,7 @@
         },
         "dark": {
           "primary": "oklch(0.66 0.21 293)",
-          "primary-foreground": "oklch(0.985 0 0)",
+          "primary-foreground": "oklch(0.2 0.04 293)",
           "ring": "oklch(0.66 0.21 293)"
         }
       }
@@ -453,13 +453,13 @@
       "description": "Sets --primary and --ring to rose. Install after @jds/style.",
       "cssVars": {
         "light": {
-          "primary": "oklch(0.586 0.22 17.6)",
+          "primary": "oklch(0.575 0.22 17.6)",
           "primary-foreground": "oklch(0.985 0 0)",
-          "ring": "oklch(0.586 0.22 17.6)"
+          "ring": "oklch(0.575 0.22 17.6)"
         },
         "dark": {
           "primary": "oklch(0.68 0.2 16.4)",
-          "primary-foreground": "oklch(0.985 0 0)",
+          "primary-foreground": "oklch(0.2 0.04 16)",
           "ring": "oklch(0.68 0.2 16.4)"
         }
       }
@@ -471,9 +471,9 @@
       "description": "Sets --primary and --ring to emerald. Install after @jds/style.",
       "cssVars": {
         "light": {
-          "primary": "oklch(0.596 0.145 163.2)",
+          "primary": "oklch(0.53 0.13 163.2)",
           "primary-foreground": "oklch(0.985 0 0)",
-          "ring": "oklch(0.596 0.145 163.2)"
+          "ring": "oklch(0.53 0.13 163.2)"
         },
         "dark": {
           "primary": "oklch(0.72 0.15 162.5)",
@@ -491,7 +491,7 @@
         "light": {
           "primary": "oklch(0.7 0.17 60)",
           "primary-foreground": "oklch(0.2 0.04 60)",
-          "ring": "oklch(0.7 0.17 60)"
+          "ring": "oklch(0.65 0.16 60)"
         },
         "dark": {
           "primary": "oklch(0.78 0.16 72)",
@@ -2617,12 +2617,14 @@
       "title": "Agent inbox",
       "description": "Runs that need a human. Pick one to see its steps and tool calls, then approve or deny; decided runs leave the queue.",
       "dependencies": [
+        "cn@^0.4.0",
         "motion"
       ],
       "registryDependencies": [
         "@jds/agent-steps",
         "@jds/approval",
         "@jds/badge",
+        "@jds/button",
         "@jds/empty",
         "@jds/tabs",
         "@jds/tool-call",

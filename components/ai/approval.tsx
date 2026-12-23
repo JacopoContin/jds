@@ -87,7 +87,7 @@ function Approval({
               transition={spring.gentle}
               className={cn(
                 "flex items-center gap-1.5 text-xs font-medium",
-                decision === "approved" ? "text-success" : "text-muted-foreground"
+                decision === "approved" ? "text-success-foreground" : "text-muted-foreground"
               )}
             >
               {decision === "approved" ? <CheckIcon className="size-3.5" /> : <CloseIcon className="size-3.5" />}

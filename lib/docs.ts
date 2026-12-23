@@ -215,11 +215,12 @@ import { CommandGroup, CommandItem } from "@/components/ui/command"
   PromptInputTools,
   PromptInputAttachButton,
   PromptInputAttachments,
+  toFileList,
 } from "@/components/ai/prompt-input"
 
 const { status, sendMessage, stop } = useChat()
 
-<PromptInput status={status} onSubmit={({ text, files }) => sendMessage({ text, files })}>
+<PromptInput status={status} onSubmit={({ text, files }) => sendMessage({ text, files: toFileList(files) })}>
   <PromptInputAttachments />
   <PromptInputTextarea />
   <PromptInputToolbar>
@@ -256,6 +257,10 @@ const { status, sendMessage, stop } = useChat()
           },
           { name: "accept", type: "string", description: "File types for the picker." },
         ],
+      },
+      {
+        component: "toFileList",
+        props: [{ name: "files", type: "File[]", description: "Returns the FileList that useChat's sendMessage takes." }],
       },
       {
         component: "PromptInputSubmit",
@@ -408,8 +413,8 @@ const { status, sendMessage, stop } = useChat()
           { name: "name", type: "string", description: "Tool name." },
           {
             name: "state",
-            type: '"input-streaming" | "input-available" | "output-available" | "output-error"',
-            description: "Pending, running, done, failed.",
+            type: '"input-streaming" | "input-available" | "approval-requested" | "approval-responded" | "output-available" | "output-error" | "output-denied"',
+            description: "Pending, running, needs approval, answered, done, failed, denied.",
           },
         ],
       },
@@ -437,8 +442,8 @@ const { status, sendMessage, stop } = useChat()
   title="Refund €68.90 to Maria Rossi"
   description="This can't be undone."
   decision={decision}
-  onApprove={() => addToolResult({ approved: true })}
-  onDeny={() => addToolResult({ approved: false })}
+  onApprove={() => addToolApprovalResponse({ id: part.approval.id, approved: true })}
+  onDeny={() => addToolApprovalResponse({ id: part.approval.id, approved: false })}
 />`,
     api: [
       {

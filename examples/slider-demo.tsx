@@ -12,7 +12,7 @@ export default function SliderDemo() {
         <span>Temperature</span>
         <span className="font-mono text-muted-foreground tabular-nums">{value.toFixed(1)}</span>
       </div>
-      <Slider value={value} onValueChange={(v) => setValue(v as number)} min={0} max={2} step={0.1} />
+      <Slider aria-label="Temperature" value={value} onValueChange={(v) => setValue(v as number)} min={0} max={2} step={0.1} />
     </div>
   )
 }

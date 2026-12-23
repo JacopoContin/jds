@@ -1,6 +1,7 @@
 /**
  * Primary color presets. Neutral is the default and sets nothing.
- * Each preset only overrides --primary, --primary-foreground and --ring.
+ * Each preset only overrides --primary, --primary-foreground and --ring. Bright dark-mode primaries
+ * carry dark text: white on them falls short of 4.5:1. `pnpm check:design` checks every preset.
  */
 export type ColorPreset = {
   name: string
@@ -20,7 +21,7 @@ export const colorPresets: ColorPreset[] = [
     },
     dark: {
       primary: "oklch(0.65 0.18 259.8)",
-      "primary-foreground": "oklch(0.985 0 0)",
+      "primary-foreground": "oklch(0.2 0.04 260)",
       ring: "oklch(0.65 0.18 259.8)",
     },
   },
@@ -32,25 +33,25 @@ export const colorPresets: ColorPreset[] = [
       "primary-foreground": "oklch(0.985 0 0)",
       ring: "oklch(0.541 0.25 293)",
     },
-    dark: { primary: "oklch(0.66 0.21 293)", "primary-foreground": "oklch(0.985 0 0)", ring: "oklch(0.66 0.21 293)" },
+    dark: { primary: "oklch(0.66 0.21 293)", "primary-foreground": "oklch(0.2 0.04 293)", ring: "oklch(0.66 0.21 293)" },
   },
   {
     name: "rose",
     label: "Rose",
     light: {
-      primary: "oklch(0.586 0.22 17.6)",
+      primary: "oklch(0.575 0.22 17.6)",
       "primary-foreground": "oklch(0.985 0 0)",
-      ring: "oklch(0.586 0.22 17.6)",
+      ring: "oklch(0.575 0.22 17.6)",
     },
-    dark: { primary: "oklch(0.68 0.2 16.4)", "primary-foreground": "oklch(0.985 0 0)", ring: "oklch(0.68 0.2 16.4)" },
+    dark: { primary: "oklch(0.68 0.2 16.4)", "primary-foreground": "oklch(0.2 0.04 16)", ring: "oklch(0.68 0.2 16.4)" },
   },
   {
     name: "emerald",
     label: "Emerald",
     light: {
-      primary: "oklch(0.596 0.145 163.2)",
+      primary: "oklch(0.53 0.13 163.2)",
       "primary-foreground": "oklch(0.985 0 0)",
-      ring: "oklch(0.596 0.145 163.2)",
+      ring: "oklch(0.53 0.13 163.2)",
     },
     dark: {
       primary: "oklch(0.72 0.15 162.5)",
@@ -61,7 +62,7 @@ export const colorPresets: ColorPreset[] = [
   {
     name: "amber",
     label: "Amber",
-    light: { primary: "oklch(0.7 0.17 60)", "primary-foreground": "oklch(0.2 0.04 60)", ring: "oklch(0.7 0.17 60)" },
+    light: { primary: "oklch(0.7 0.17 60)", "primary-foreground": "oklch(0.2 0.04 60)", ring: "oklch(0.65 0.16 60)" },
     dark: { primary: "oklch(0.78 0.16 72)", "primary-foreground": "oklch(0.2 0.04 60)", ring: "oklch(0.78 0.16 72)" },
   },
 ]

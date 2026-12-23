@@ -14,6 +14,9 @@ export default function ToolCallDemo() {
         <ToolCallHeader name="calendar.create_event" state="input-available" />
       </ToolCall>
       <ToolCall>
+        <ToolCallHeader name="email.send" state="approval-requested" />
+      </ToolCall>
+      <ToolCall>
         <ToolCallHeader name="files.search" state="input-streaming" />
       </ToolCall>
       <ToolCall>
