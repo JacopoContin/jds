@@ -288,7 +288,7 @@ export const viewport = { viewportFit: "cover" }`,
     tags: ["panel", "chat", "voice"],
     title: "Agent side panel",
     description:
-      "An agent side panel over your app: chat with page context, dictation, and a hold-to-talk voice mode whose turns land back in the chat. Style the panel and orb in the Studio, bring your own composer, connect useChat.",
+      "An agent side panel over your app: chat with page context, tool calls that wait for approval, dictation, and a hold-to-talk voice mode whose turns land back in the chat. Style it in the Studio, then connect a real model with one more install.",
     steps: [
       {
         title: "Style the panel and orb",
@@ -320,21 +320,33 @@ export const viewport = { viewportFit: "cover" }`,
 />`,
       },
       {
-        title: "Connect your session",
-        body: "chat has the shape of the AI SDK's useChat, with messages flattened to text. Add voice to enable voice mode, or leave it out.",
-        code: `const { messages, status, sendMessage, stop } = useChat()
-const session: PanelSession = {
-  chat: {
-    messages: messages.map((m) => ({
-      id: m.id,
-      from: m.role === "user" ? "user" : "assistant",
-      text: m.parts.map((p) => (p.type === "text" ? p.text : "")).join(""),
-    })),
-    status,
-    sendMessage: ({ text, files = [] }) => sendMessage({ text, files: toFileList(files) }),
-    stop,
-  },
-}`,
+        title: "Connect a real model",
+        body: "One more install adds a session on the AI SDK's useChat and an API route with two sample tools: one looks orders up, the other issues a refund and waits for approval.",
+        code: `npx shadcn@latest add @jds/agent-side-panel-ai-sdk
+
+const session = useAiSdkPanel()
+<AgentSidePanel session={session} open={open} onOpenChange={setOpen} />`,
+      },
+      {
+        title: "Add two settings",
+        body: "Pick any model from the Vercel AI Gateway. The secret signs approvals, so nobody can approve an action your agent never asked about. Before you ship, check who is signed in at the top of the route.",
+        code: `# .env.local
+AI_GATEWAY_API_KEY=your-key
+AGENT_MODEL=creator/model
+TOOL_APPROVAL_SECRET=paste-the-output-of-openssl-rand-hex-32`,
+      },
+      {
+        title: "Say what people approve",
+        body: "By default an approval shows the tool's name and exact input. Put it in your product's words with describeTool, and include everything the person is agreeing to.",
+        code: `<AgentSidePanel
+  session={session}
+  open={open}
+  describeTool={(tool) => {
+    if (tool.name !== "refund_order") return
+    const { orderId } = tool.input as { orderId: string }
+    return { title: \`Refund order #\${orderId}?\`, description: "The full amount goes back to the card.", approveLabel: "Refund" }
+  }}
+/>`,
       },
     ],
     files: ["recipes/agent-side-panel/agent-side-panel.tsx", "recipes/agent-side-panel/session.ts", SIMULATED_SPECTRUM],

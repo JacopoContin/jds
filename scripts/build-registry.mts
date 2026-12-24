@@ -18,7 +18,7 @@ const NS = site.namespace
  * new installs. cn is the one every component imports.
  */
 const pkg = JSON.parse(readFileSync("package.json", "utf8")) as { dependencies: Record<string, string> }
-const pinned = new Set(["cn"])
+const pinned = new Set(["cn", "ai", "@ai-sdk/react", "zod"])
 const withVersion = (name: string) => (pinned.has(name) ? `${name}@${pkg.dependencies[name]}` : name)
 const importRe = /from\s+["']([^"']+)["']/g
 
@@ -108,6 +108,12 @@ const streamdownSources = Object.fromEntries(
     ["streamdown", "@streamdown/code"].map((pkg) => [`@source "${up}/node_modules/${pkg}/dist/*.js"`, {}]),
   ),
 )
+
+/** The hook reads the panel's session types through a relative import, which analyze doesn't follow. */
+const withPanel = (deps: ReturnType<typeof analyze>) => ({
+  ...deps,
+  registryDependencies: [`${NS}/agent-side-panel`, ...deps.registryDependencies],
+})
 
 const items: object[] = [
   {
@@ -211,6 +217,22 @@ const items: object[] = [
     ...(c.slug === "response" && { css: streamdownSources }),
     files: c.files.map((path) => ({ path, type: fileType(path) })),
   })),
+  // Connects the side panel to a real model. Separate, so the panel itself installs without the AI SDK.
+  {
+    name: "agent-side-panel-ai-sdk",
+    type: "registry:block",
+    title: "Agent side panel for the AI SDK",
+    description: "Runs the agent side panel on the AI SDK: a session hook and an API route with sample tools and signed approvals.",
+    ...withPanel(analyze(["recipes/agent-side-panel-ai-sdk/use-ai-sdk-panel.ts", "recipes/agent-side-panel-ai-sdk/route.ts"])),
+    files: [
+      {
+        path: "recipes/agent-side-panel-ai-sdk/use-ai-sdk-panel.ts",
+        type: "registry:component",
+        target: installedPath("recipes/agent-side-panel-ai-sdk/use-ai-sdk-panel.ts"),
+      },
+      { path: "recipes/agent-side-panel-ai-sdk/route.ts", type: "registry:file", target: "app/api/agent/route.ts" },
+    ],
+  },
   // Recipes install as blocks: their own files land together in components/<slug>/ so relative
   // imports keep working; shared hooks they list go where hooks normally go.
   ...recipes.map((r) => ({

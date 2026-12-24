@@ -1,4 +1,5 @@
 import type { Metadata } from "next"
+import Link from "next/link"
 
 import { CodeBlock } from "@/components/docs/code-block"
 import { Command } from "@/components/docs/command"
@@ -93,6 +94,16 @@ const mono = Geist_Mono({ variable: "--font-mono", subsets: ["latin"] })
 
       <H2>Using with the AI SDK</H2>
       <P>
+        The quickest start is the agent side panel: this installs the panel, a session on <Code>useChat</Code> and an API
+        route with approvals. The{" "}
+        <Link href="/recipes/agent-side-panel" className="text-foreground underline underline-offset-4">
+          recipe page
+        </Link>{" "}
+        has the settings it needs.
+      </P>
+      <Command command={`shadcn@latest add ${site.namespace}/agent-side-panel-ai-sdk`} />
+      <P>To build your own screen, wire the components directly:</P>
+      <P>
         <Code>PromptInput</Code> status and <Code>ToolCall</Code> states use the AI SDK&apos;s strings, so values pass
         straight through. <Code>useChat</Code> comes from <Code>@ai-sdk/react</Code>; <Code>isToolUIPart</Code>,{" "}
         <Code>getToolName</Code> and the approval helper come from <Code>ai</Code>.
@@ -119,7 +130,7 @@ const mono = Geist_Mono({ variable: "--font-mono", subsets: ["latin"] })
             <ToolCall>
               <ToolCallHeader name={getToolName(part)} state={part.state} />
             </ToolCall>
-            {part.state === "approval-requested" && (
+            {part.state === "approval-requested" && !part.approval.isAutomatic && (
               <Approval
                 title={getToolName(part)}
                 onApprove={() => addToolApprovalResponse({ id: part.approval.id, approved: true })}
