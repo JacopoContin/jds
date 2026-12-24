@@ -83,5 +83,23 @@ export function useThemeState() {
     ;(Object.keys(domSettings) as DomSetting[]).forEach((a) => set(a, domSettings[a].fallback))
   }, [set])
 
-  return { values, set, reset }
+  /** Shows a theme without saving it, e.g. from a shared link. */
+  const preview = React.useCallback((theme: Partial<Record<DomSetting, string>>) => {
+    for (const [attr, value] of Object.entries(theme)) applyDom(attr as DomSetting, value)
+    window.dispatchEvent(new Event(EVENT))
+  }, [])
+
+  /** Ends a preview: back to the visitor's own theme. */
+  const restore = React.useCallback(() => {
+    for (const attr of Object.keys(domSettings) as DomSetting[]) {
+      let saved: string | null = null
+      try {
+        saved = localStorage.getItem(domSettings[attr].key)
+      } catch {}
+      applyDom(attr, saved || domSettings[attr].fallback)
+    }
+    window.dispatchEvent(new Event(EVENT))
+  }, [])
+
+  return { values, set, reset, preview, restore }
 }

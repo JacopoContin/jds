@@ -25,3 +25,10 @@ export function render(node: Node, depth = 0): string {
     "\n",
   )
 }
+
+/** A string prop, as {"…"} when plain quotes can't hold it. Text can come from a shared link, so it must stay text. */
+export const attr = (name: string, value: string) =>
+  /["&\\]/.test(value) ? `${name}={${JSON.stringify(value)}}` : `${name}="${value}"`
+
+/** Text between tags, as {"…"} when it would read as JSX. */
+export const jsxText = (value: string) => (/[{}<>&\\]|^\s|\s$/.test(value) ? `{${JSON.stringify(value)}}` : value)

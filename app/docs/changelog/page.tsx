@@ -13,6 +13,7 @@ const releases = [
       {
         title: "Fixed",
         items: [
+          "Studio code stays valid when a label or placeholder contains quotes or braces.",
           "Tool Call handles the AI SDK's approval states (needs approval, answered, denied) instead of crashing on them.",
           "toFileList turns the composer's files into what useChat's sendMessage takes. The AI SDK guide now covers attachments and approvals.",
           "Agent inbox works on phones: open a run, decide, and go back to the list.",
@@ -31,6 +32,9 @@ const releases = [
       {
         title: "Added",
         items: [
+          "Every Studio keeps your design in the address bar, so a reload doesn't lose it, and Copy link shares exactly what you made.",
+          "Build an experience installs with one command: the theme, every component and the files for the design you made. The only edit left is wrapping your root layout in AppProviders.",
+          "Chat app takes className, to fill a page instead of sitting in a card.",
           "Agent side panel runs on a real model: @jds/agent-side-panel-ai-sdk adds a session on the AI SDK's useChat and an API route with sample tools and signed approvals.",
           "Agent side panel shows tool calls, approvals, attachments and errors with a retry. describeTool puts an approval in your product's words.",
           "Build an experience: pick a chat app, a side panel copilot or a voice agent, set the look, parts and behaviour, try the whole app live, and export one install, the root layout, the page and a spec.",

@@ -14,6 +14,21 @@ export const themeDefaults: ThemeChoice = {
   orb: "particles",
 }
 
+/** Orb styles people can pick. Face isn't good enough to ship yet, so only development has it. */
+export const orbVariants: string[] = [
+  "particles",
+  ...(process.env.NODE_ENV === "production" ? [] : ["face"]),
+  "ring",
+  "wave",
+  "aura",
+  "bars",
+  "halftone",
+  "plasma",
+  "liquid",
+  "glass",
+  "dot",
+]
+
 const SYSTEM_FONT = 'ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif'
 
 /** Reads a choice from query params, falling back to defaults for anything missing or unknown. */
@@ -28,7 +43,7 @@ export function parseTheme(params: URLSearchParams): ThemeChoice {
     radius: pick("radius", ["0", "0.3", "0.5", "0.625", "0.75", "1"]),
     font: pick("font", ["geist", "inter", "system"]),
     surface: pick("surface", ["flat", ...surfacePresets.map((p) => p.name)]),
-    orb: params.get("orb") ?? themeDefaults.orb,
+    orb: pick("orb", orbVariants),
   }
 }
 
@@ -54,6 +69,18 @@ export function themeItem(t: ThemeChoice) {
     description: describe(t),
     cssVars: { light, dark },
   }
+}
+
+const tokenKeys = ["color", "base", "radius", "font", "surface", "orb"] as const
+
+/** A whole theme as one query value, e.g. "rose_neutral_0.5_inter_lit_ring". */
+export const themeToken = (t: ThemeChoice) => tokenKeys.map((k) => t[k]).join("_")
+
+/** Reads a token, or null when it isn't one. Unknown parts fall back to the defaults. */
+export function parseThemeToken(token: string | null): ThemeChoice | null {
+  const parts = token?.split("_")
+  if (parts?.length !== tokenKeys.length) return null
+  return parseTheme(new URLSearchParams(tokenKeys.map((k, i) => [k, parts[i]])))
 }
 
 /** Only the parts that differ from the defaults, as query params. */

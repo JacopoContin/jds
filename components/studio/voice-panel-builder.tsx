@@ -6,11 +6,31 @@ import { PhonePreview } from "@/components/docs/phone-preview"
 import { ColorRow, ControlGroup, Range, Segmented, Toggle } from "@/components/studio/controls"
 import { render } from "@/components/studio/jsx"
 import { studioMarkdown } from "@/components/studio/markdown"
+import { StudioHeader } from "@/components/studio/studio-header"
+import { useDesign } from "@/components/studio/use-design"
 import { StudioCode } from "@/components/studio/studio-code"
 import { useVoicePanelPreview } from "@/components/studio/use-voice-panel-preview"
 import { glowProps, voicePanelDefaults, type VoicePanelConfig } from "@/components/studio/voice-panel-config"
-import { Button } from "@/components/ui/button"
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
+import { bool, colors, number, oneOf, type Design } from "@/lib/studio-design"
+
+const design: Design<VoicePanelConfig> = {
+  defaults: voicePanelDefaults,
+  fields: {
+    mode: oneOf("hands-free", "push-to-talk"),
+    layout: oneOf("drawer", "fullscreen"),
+    surface: oneOf("theme", "flat", "lit", "metal", "glass"),
+    controls: oneOf("glass", "solid"),
+    glow: bool,
+    palette: oneOf("spectrum", "iris", "ember", "primary", "custom"),
+    colors: colors(5),
+    intensity: number(0.2, 1),
+    reach: number(0.4, 1.8),
+    speed: number(0, 2),
+    grain: number(0, 1),
+    edge: bool,
+  },
+}
 
 /** Looks to start from. */
 const presets: { name: string; body: string; config: Partial<VoicePanelConfig> }[] = [
@@ -114,7 +134,7 @@ function generateMarkdown(c: VoicePanelConfig) {
 }
 
 export function VoicePanelBuilder() {
-  const [c, setC] = React.useState<VoicePanelConfig>(voicePanelDefaults)
+  const { c, setC, share } = useDesign(design)
   const frame = useVoicePanelPreview(c)
   const set =
     <K extends keyof VoicePanelConfig>(key: K) =>
@@ -124,12 +144,7 @@ export function VoicePanelBuilder() {
   return (
     <div className="grid min-h-0 flex-1 lg:grid-cols-[20rem_minmax(0,1fr)]">
       <aside className="flex flex-col gap-5 overflow-y-auto border-b p-5 lg:h-[calc(100svh-3.5rem-1px)] lg:border-r lg:border-b-0">
-        <div className="flex items-center justify-between">
-          <h1 className="text-sm font-semibold">Voice panel</h1>
-          <Button variant="ghost" size="xs" onClick={() => setC(voicePanelDefaults)}>
-            Reset
-          </Button>
-        </div>
+        <StudioHeader title="Voice panel" share={share} onReset={() => setC(voicePanelDefaults)} />
         <ControlGroup title="Presets">
           <div className="flex flex-col gap-1.5">
             {presets.map((p) => (

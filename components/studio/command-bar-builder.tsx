@@ -13,8 +13,10 @@ import {
 } from "@/components/ai/command-bar"
 import { Response } from "@/components/ai/response"
 import { ControlGroup, Segmented, Text, Toggle } from "@/components/studio/controls"
-import { render, type Node } from "@/components/studio/jsx"
+import { attr, render, type Node } from "@/components/studio/jsx"
 import { installFromCode, studioMarkdown } from "@/components/studio/markdown"
+import { StudioHeader } from "@/components/studio/studio-header"
+import { useDesign } from "@/components/studio/use-design"
 import { StudioCode } from "@/components/studio/studio-code"
 import { Button } from "@/components/ui/button"
 import { CommandGroup, CommandItem, CommandShortcut } from "@/components/ui/command"
@@ -28,6 +30,7 @@ import {
   SettingsIcon,
   SparkleIcon,
 } from "@/lib/icons"
+import { bool, oneOf, text, type Design } from "@/lib/studio-design"
 
 type Config = {
   ask: "first" | "last" | "off"
@@ -59,6 +62,25 @@ const defaults: Config = {
   continueInChat: true,
   presentation: "dialog",
   width: "lg",
+}
+
+const design: Design<Config> = {
+  defaults,
+  fields: {
+    ask: oneOf("first", "last", "off"),
+    askLabel: text,
+    placeholder: text,
+    suggestions: bool,
+    actions: bool,
+    navigation: bool,
+    icons: bool,
+    shortcuts: bool,
+    footer: bool,
+    copy: bool,
+    continueInChat: bool,
+    presentation: oneOf("dialog", "inline"),
+    width: oneOf("md", "lg", "xl"),
+  },
 }
 
 /** Common command bars to start from. */
@@ -115,7 +137,7 @@ function generateCode(c: Config) {
   const icons = new Set<string>()
   const parts = new Set(["CommandBar", "CommandBarInput", "CommandBarList"])
   const list: Node[] = []
-  const askRow: Node = c.askLabel !== "Ask AI" ? { tag: "CommandBarAsk", props: [`label="${c.askLabel}"`] } : "<CommandBarAsk />"
+  const askRow: Node = c.askLabel !== "Ask AI" ? { tag: "CommandBarAsk", props: [attr("label", c.askLabel)] } : "<CommandBarAsk />"
   if (c.ask !== "off") parts.add("CommandBarAsk")
   // Groups keep the order they're written in: the ask row first makes Enter ask, last makes Enter run a command.
   if (c.ask === "first") list.push(askRow)
@@ -138,7 +160,7 @@ function generateCode(c: Config) {
   }
   if (c.ask === "last") list.push(askRow)
   const body: Node[] = [
-    c.placeholder === defaults.placeholder ? "<CommandBarInput />" : `<CommandBarInput placeholder="${c.placeholder}" />`,
+    c.placeholder === defaults.placeholder ? "<CommandBarInput />" : `<CommandBarInput ${attr("placeholder", c.placeholder)} />`,
     { tag: "CommandBarList", children: list },
   ]
   if (c.ask !== "off") {
@@ -300,7 +322,7 @@ function Bar({ c }: { c: Config }) {
 }
 
 export function CommandBarBuilder() {
-  const [c, setC] = React.useState<Config>(defaults)
+  const { c, setC, share } = useDesign(design)
   const set =
     <K extends keyof Config>(key: K) =>
     (value: Config[K]) =>
@@ -309,12 +331,7 @@ export function CommandBarBuilder() {
   return (
     <div className="grid min-h-0 flex-1 lg:grid-cols-[20rem_minmax(0,1fr)]">
       <aside className="flex flex-col gap-5 overflow-y-auto border-b p-5 lg:h-[calc(100svh-3.5rem-1px)] lg:border-r lg:border-b-0">
-        <div className="flex items-center justify-between">
-          <h1 className="text-sm font-semibold">Command bar</h1>
-          <Button variant="ghost" size="xs" onClick={() => setC(defaults)}>
-            Reset
-          </Button>
-        </div>
+        <StudioHeader title="Command bar" share={share} onReset={() => setC(defaults)} />
         <ControlGroup title="Presets">
           <div className="flex flex-col gap-1.5">
             {presets.map((p) => (
