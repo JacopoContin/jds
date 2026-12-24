@@ -28,13 +28,16 @@ import { PromptInputScope, type Scope } from "@/components/ai/prompt-input-scope
 import { Suggestion, Suggestions } from "@/components/ai/suggestions"
 import { CodePanel } from "@/components/studio/code-panel"
 import { installFromCode, studioMarkdown } from "@/components/studio/markdown"
+import { StudioHeader } from "@/components/studio/studio-header"
+import { useDesign } from "@/components/studio/use-design"
 import { StudioCode } from "@/components/studio/studio-code"
-import { render, type Node } from "@/components/studio/jsx"
+import { attr, jsxText, render, type Node } from "@/components/studio/jsx"
 import { ControlGroup, Segmented, Text, Toggle } from "@/components/studio/controls"
 import { Button } from "@/components/ui/button"
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group"
 import { FolderIcon, InfoIcon, ReasoningIcon, ResearchIcon, VoiceIcon, WebSearchIcon } from "@/lib/icons"
+import { bool, oneOf, text, type Design } from "@/lib/studio-design"
 
 type OptionKey = "web" | "research" | "think"
 
@@ -93,6 +96,33 @@ export const promptInputDefaults: PromptInputConfig = {
   submitOn: "enter",
 }
 const defaults = promptInputDefaults
+
+const design: Design<Config> = {
+  defaults,
+  fields: {
+    placeholder: text,
+    header: bool,
+    headerText: text,
+    options: oneOf("footer", "menu", "off"),
+    web: bool,
+    research: bool,
+    think: bool,
+    attach: bool,
+    mentions: bool,
+    model: bool,
+    context: bool,
+    mic: bool,
+    voice: bool,
+    suggestions: oneOf("above", "below", "off"),
+    scope: bool,
+    scopeLabel: text,
+    caption: bool,
+    captionText: text,
+    submitShape: oneOf("round", "square"),
+    submitStyle: oneOf("filled", "outline"),
+    submitOn: oneOf("enter", "mod-enter"),
+  },
+}
 
 /** Common composers to start from. */
 const presets: { name: string; body: string; config: Partial<Config> }[] = [
@@ -252,7 +282,7 @@ function generateCode(c: Config) {
     inputChildren.push("<PromptInputMentions items={mentionables} />")
   }
   if (c.attach) inputChildren.push("<PromptInputAttachments />")
-  inputChildren.push(c.placeholder === "Ask anything…" ? "<PromptInputTextarea />" : `<PromptInputTextarea placeholder="${c.placeholder}" />`)
+  inputChildren.push(c.placeholder === "Ask anything…" ? "<PromptInputTextarea />" : `<PromptInputTextarea ${attr("placeholder", c.placeholder)} />`)
   inputChildren.push({
     tag: "PromptInputToolbar",
     children: [
@@ -268,7 +298,7 @@ function generateCode(c: Config) {
     if (c.header) {
       parts.add("PromptInputHeader")
       icons.push("InfoIcon")
-      frame.push({ tag: "PromptInputHeader", props: ["icon={<InfoIcon />}"], text: c.headerText })
+      frame.push({ tag: "PromptInputHeader", props: ["icon={<InfoIcon />}"], text: jsxText(c.headerText) })
     }
     frame.push(composer)
     if (hasFooter(c)) {
@@ -280,7 +310,7 @@ function generateCode(c: Config) {
         footer.push({
           tag: "PromptInputScope",
           props: [
-            `label="${c.scopeLabel}"`,
+            attr("label", c.scopeLabel),
             "icon={<FolderIcon />}",
             "scopes={modules}",
             'allLabel="All modules"',
@@ -304,7 +334,7 @@ function generateCode(c: Config) {
         {
           tag: "p",
           props: ['className="flex items-center justify-center gap-1.5 text-xs text-muted-foreground"'],
-          children: ['<InfoIcon className="size-3.5" />', c.captionText],
+          children: ['<InfoIcon className="size-3.5" />', jsxText(c.captionText)],
         },
       ],
     }
@@ -525,7 +555,7 @@ function SurfacePreview({ c, status, surface }: { c: Config; status: ChatStatus;
 }
 
 export function PromptInputBuilder() {
-  const [c, setC] = React.useState<Config>(defaults)
+  const { c, setC, share } = useDesign(design)
   const [status, setStatus] = React.useState<ChatStatus>("ready")
   const [surface, setSurface] = React.useState<Surface>("page")
   const set =
@@ -537,12 +567,7 @@ export function PromptInputBuilder() {
   return (
     <div className="grid min-h-0 flex-1 lg:grid-cols-[20rem_minmax(0,1fr)]">
       <aside className="flex flex-col gap-5 overflow-y-auto border-b p-5 lg:h-[calc(100svh-3.5rem-1px)] lg:border-r lg:border-b-0">
-        <div className="flex items-center justify-between">
-          <h1 className="text-sm font-semibold">Prompt input</h1>
-          <Button variant="ghost" size="xs" onClick={() => setC(defaults)}>
-            Reset
-          </Button>
-        </div>
+        <StudioHeader title="Prompt input" share={share} onReset={() => setC(defaults)} />
         <ControlGroup title="Presets">
           <div className="flex flex-col gap-1.5">
             {presets.map((p) => (

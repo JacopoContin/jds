@@ -8,6 +8,7 @@ import { Label } from "@/components/ui/label"
 import { Slider } from "@/components/ui/slider"
 import { Switch } from "@/components/ui/switch"
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group"
+import { TEXT_LIMIT } from "@/lib/studio-design"
 
 /** Shared controls for Studio builders: one labelled row per setting. */
 
@@ -111,7 +112,7 @@ export function Text({ label, value, onChange }: { label: string; value: string;
   return (
     <div className="flex flex-col gap-2">
       <Label htmlFor={id}>{label}</Label>
-      <Input id={id} value={value} onChange={(e) => onChange(e.target.value)} />
+      <Input id={id} value={value} maxLength={TEXT_LIMIT} onChange={(e) => onChange(e.target.value)} />
     </div>
   )
 }

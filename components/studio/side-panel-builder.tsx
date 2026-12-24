@@ -30,7 +30,10 @@ import {
 import { PromptInputMic } from "@/components/ai/prompt-input-mic"
 import { Suggestion, Suggestions } from "@/components/ai/suggestions"
 import { CodePanel } from "@/components/studio/code-panel"
+import { attr } from "@/components/studio/jsx"
 import { installFromCode, studioMarkdown } from "@/components/studio/markdown"
+import { StudioHeader } from "@/components/studio/studio-header"
+import { useDesign } from "@/components/studio/use-design"
 import { StudioCode } from "@/components/studio/studio-code"
 import { ControlGroup, Range, Segmented, Text, Toggle } from "@/components/studio/controls"
 import { Button } from "@/components/ui/button"
@@ -40,6 +43,7 @@ import { PushToTalk } from "@/components/voice/push-to-talk"
 import { VoiceOrb } from "@/components/voice/voice-orb"
 import { useSimulatedSpectrum } from "@/hooks/use-simulated-spectrum"
 import { FileIcon, RegenerateIcon, SparkleIcon } from "@/lib/icons"
+import { bool, number, oneOf, text, type Design } from "@/lib/studio-design"
 
 type Config = {
   side: PanelSide
@@ -76,6 +80,26 @@ const defaults: Config = {
   messages: false,
 }
 
+const design: Design<Config> = {
+  defaults,
+  fields: {
+    side: oneOf("left", "right"),
+    variant: oneOf("docked", "floating"),
+    surface: oneOf("card", "background", "glass"),
+    width: number(320, 560),
+    inset: number(0, 32),
+    motion: oneOf("slide", "fade", "spring"),
+    title: text,
+    icon: oneOf("sparkle", "orb", "none"),
+    voiceEntry: oneOf("composer", "header", "both", "off"),
+    context: bool,
+    mic: bool,
+    attach: bool,
+    suggestions: bool,
+    messages: bool,
+  },
+}
+
 /** Props that differ from the component's own defaults, as JSX attributes. */
 function panelProps(c: Config) {
   const p: string[] = ["open={open}", "onOpenChange={setOpen}"]
@@ -99,7 +123,7 @@ function generateRecipeCode(c: Config) {
   if (c.motion !== "spring") panel.push(`motion: "${c.motion}"`)
   const props = ["session={session}", "open={open}", "onOpenChange={setOpen}"]
   if (panel.length) props.push(`panel={{ ${panel.join(", ")} }}`)
-  if (c.title !== "Agent") props.push(`title="${c.title}"`)
+  if (c.title !== "Agent") props.push(attr("title", c.title))
   if (c.context) props.push('context="Orders · 128 rows"')
   return `<AgentSidePanel\n  ${props.join("\n  ")}\n/>`
 }
@@ -147,7 +171,7 @@ function generateCode(c: Config) {
   if (c.mic) imports.push(`import { PromptInputMic } from "@/components/ai/prompt-input-mic"`)
   if (voice) imports.push(`import { VoiceOrb } from "@/components/voice/voice-orb"`)
 
-  const header = [`title="${c.title}"`]
+  const header = [attr("title", c.title)]
   if (c.icon !== "sparkle") header.push(`icon="${c.icon}"`)
   if (inHeader) header.push(`modes={["chat", "voice"]}`)
 
@@ -258,7 +282,7 @@ function Composer({ c }: { c: Config }) {
 }
 
 export function SidePanelBuilder() {
-  const [c, setC] = React.useState<Config>(defaults)
+  const { c, setC, share } = useDesign(design)
   const [open, setOpen] = React.useState(true)
   const [mode, setMode] = React.useState<PanelMode>("chat")
   const set =
@@ -274,12 +298,7 @@ export function SidePanelBuilder() {
   return (
     <div className="grid min-h-0 flex-1 lg:grid-cols-[20rem_minmax(0,1fr)]">
       <aside className="flex flex-col gap-5 overflow-y-auto border-b p-5 lg:h-[calc(100svh-3.5rem-1px)] lg:border-r lg:border-b-0">
-        <div className="flex items-center justify-between">
-          <h1 className="text-sm font-semibold">Side panel</h1>
-          <Button variant="ghost" size="xs" onClick={() => setC(defaults)}>
-            Reset
-          </Button>
-        </div>
+        <StudioHeader title="Side panel" share={share} onReset={() => setC(defaults)} />
         <ControlGroup title="Layout">
           <Segmented
             label="Side"

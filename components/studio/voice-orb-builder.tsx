@@ -7,6 +7,8 @@ import { CodePanel } from "@/components/studio/code-panel"
 import { ColorRow, ControlGroup, Range, Segmented, Toggle } from "@/components/studio/controls"
 import { render } from "@/components/studio/jsx"
 import { studioMarkdown } from "@/components/studio/markdown"
+import { StudioHeader } from "@/components/studio/studio-header"
+import { useDesign } from "@/components/studio/use-design"
 import { StudioCode } from "@/components/studio/studio-code"
 import { Button } from "@/components/ui/button"
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
@@ -23,6 +25,8 @@ import {
 import { PushToTalk } from "@/components/voice/push-to-talk"
 import { useAudioLevel } from "@/hooks/use-audio-level"
 import { useSimulatedSpectrum } from "@/hooks/use-simulated-spectrum"
+import { colors, nullable, number, oneOf, type Design } from "@/lib/studio-design"
+import { orbVariants } from "@/lib/theme"
 
 type Config = {
   variant: VoiceOrbVariant
@@ -69,6 +73,29 @@ const defaults: Config = {
   filaments: 1,
   blobs: 5,
   gloss: 1,
+}
+
+const design: Design<Config> = {
+  defaults,
+  fields: {
+    variant: oneOf(...(orbVariants as VoiceOrbVariant[])),
+    color: oneOf("primary", "foreground", "iris", "ember", "cocoa", "mist", "custom"),
+    custom: colors(4),
+    size: number(16, 320),
+    glow: number(0, 1),
+    speed: number(0.25, 2),
+    sensitivity: number(0, 2),
+    particles: nullable(number(400, 6000)),
+    thickness: number(0, 3),
+    grain: number(0, 2),
+    bars: number(16, 96),
+    density: number(0.5, 2),
+    turbulence: number(0, 2),
+    filaments: number(0, 2),
+    blobs: number(1, 8),
+    gloss: number(0, 2),
+  },
+  normalize: settle,
 }
 
 type MaterialKey = "thickness" | "grain" | "bars" | "density" | "turbulence" | "filaments" | "blobs" | "gloss"
@@ -134,6 +161,16 @@ const paletteOf = (c: Config): OrbPalette | string[] =>
   !paletted(c.variant) || tint(c.color) ? "primary" : c.color === "custom" ? c.custom : (c.color as OrbPalette)
 /** The dot is built for small spots; everything else needs room to show detail. */
 const sizeRange = (v: VoiceOrbVariant) => (v === "dot" ? { min: 16, max: 96, step: 4 } : { min: 96, max: 320, step: 8 })
+
+/** Brings settings from a link inside the chosen style's ranges, as its sliders would. */
+function settle(c: Config): Config {
+  const next = { ...c }
+  const size = sizeRange(c.variant)
+  next.size = Math.min(size.max, Math.max(size.min, c.size))
+  if (!paletted(c.variant) && !tint(c.color)) next.color = "primary"
+  for (const m of materials[c.variant] ?? []) next[m.key] = Math.min(m.max, Math.max(m.min, c[m.key]))
+  return next
+}
 
 /** Style settings that differ from the component's defaults, as [prop, JS value] pairs. */
 function styleProps(c: Config): [string, string][] {
@@ -347,7 +384,7 @@ function StateCard({ c, state }: { c: Config; state: (typeof states)[number] }) 
 }
 
 export function VoiceOrbBuilder() {
-  const [c, setC] = React.useState<Config>(defaults)
+  const { c, setC, share } = useDesign(design)
   const [state, setState] = React.useState<VoiceState>("listening")
   const [cycle, setCycle] = React.useState(false)
   const [surface, setSurface] = React.useState<Surface>("stage")
@@ -399,12 +436,7 @@ export function VoiceOrbBuilder() {
   return (
     <div className="grid min-h-0 flex-1 lg:grid-cols-[20rem_minmax(0,1fr)]">
       <aside className="flex flex-col gap-5 overflow-y-auto border-b p-5 lg:h-[calc(100svh-3.5rem-1px)] lg:border-r lg:border-b-0">
-        <div className="flex items-center justify-between">
-          <h1 className="text-sm font-semibold">Voice orb</h1>
-          <Button variant="ghost" size="xs" onClick={() => setC(defaults)}>
-            Reset
-          </Button>
-        </div>
+        <StudioHeader title="Voice orb" share={share} onReset={() => setC(defaults)} />
         <ControlGroup title="Presets">
           <div className="grid grid-cols-3 gap-2">
             {presets.map((p) => {

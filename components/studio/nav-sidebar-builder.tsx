@@ -24,8 +24,9 @@ import {
 import { ControlGroup, Range, Segmented, Toggle } from "@/components/studio/controls"
 import { render, type Node } from "@/components/studio/jsx"
 import { installFromCode, studioMarkdown } from "@/components/studio/markdown"
+import { StudioHeader } from "@/components/studio/studio-header"
+import { useDesign } from "@/components/studio/use-design"
 import { StudioCode } from "@/components/studio/studio-code"
-import { Button } from "@/components/ui/button"
 import { Skeleton } from "@/components/ui/skeleton"
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group"
@@ -41,6 +42,7 @@ import {
   SettingsIcon,
   SparkleIcon,
 } from "@/lib/icons"
+import { bool, number, oneOf, type Design } from "@/lib/studio-design"
 
 type Config = {
   side: NavSidebarSide
@@ -78,6 +80,26 @@ const defaults: Config = {
   groupLabels: true,
   badges: true,
   agent: "orb",
+}
+
+const design: Design<Config> = {
+  defaults,
+  fields: {
+    side: oneOf("left", "right"),
+    variant: oneOf("docked", "floating", "inset"),
+    surface: oneOf("sidebar", "background", "glass"),
+    collapse: oneOf("icons", "offcanvas", "none"),
+    expandOnHover: bool,
+    width: number(200, 320),
+    railWidth: number(48, 72),
+    indicator: oneOf("fill", "bar", "text"),
+    density: oneOf("compact", "comfortable"),
+    motion: oneOf("spring", "tween"),
+    trigger: oneOf("page", "sidebar"),
+    groupLabels: bool,
+    badges: bool,
+    agent: oneOf("orb", "sparkle", "off"),
+  },
 }
 
 const presets: { name: string; body: string; config: Config }[] = [
@@ -376,7 +398,7 @@ function Preview({ c, open, setOpen }: { c: Config; open: boolean; setOpen: (o: 
 }
 
 export function NavSidebarBuilder() {
-  const [c, setC] = React.useState<Config>(defaults)
+  const { c, setC, share } = useDesign(design)
   const [open, setOpen] = React.useState(true)
   const [frame, setFrame] = React.useState<Frame>("desktop")
   const set =
@@ -387,12 +409,7 @@ export function NavSidebarBuilder() {
   return (
     <div className="grid min-h-0 flex-1 lg:grid-cols-[20rem_minmax(0,1fr)]">
       <aside className="flex flex-col gap-5 overflow-y-auto border-b p-5 lg:h-[calc(100svh-3.5rem-1px)] lg:border-r lg:border-b-0">
-        <div className="flex items-center justify-between">
-          <h1 className="text-sm font-semibold">Sidebar navigation</h1>
-          <Button variant="ghost" size="xs" onClick={() => setC(defaults)}>
-            Reset
-          </Button>
-        </div>
+        <StudioHeader title="Sidebar navigation" share={share} onReset={() => setC(defaults)} />
         <ControlGroup title="Presets">
           <div className="flex flex-col gap-2">
             {presets.map((p) => (

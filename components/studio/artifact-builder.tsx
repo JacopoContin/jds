@@ -17,12 +17,15 @@ import { Response } from "@/components/ai/response"
 import { ControlGroup, Segmented, Toggle } from "@/components/studio/controls"
 import { render, type Node } from "@/components/studio/jsx"
 import { installFromCode, studioMarkdown } from "@/components/studio/markdown"
+import { StudioHeader } from "@/components/studio/studio-header"
+import { useDesign } from "@/components/studio/use-design"
 import { StudioCode } from "@/components/studio/studio-code"
 import { Button } from "@/components/ui/button"
 import { ResizableHandle, ResizablePanel, ResizablePanelGroup } from "@/components/ui/resizable"
 import { Sheet, SheetContent, SheetDescription, SheetTitle } from "@/components/ui/sheet"
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
 import { ChevronLeftIcon, ChevronRightIcon, CloseIcon, CopyIcon, DownloadIcon } from "@/lib/icons"
+import { bool, oneOf, type Design } from "@/lib/studio-design"
 
 type Config = {
   kind: "document" | "code" | "preview"
@@ -44,6 +47,20 @@ const defaults: Config = {
   copy: true,
   download: true,
   close: true,
+}
+
+const design: Design<Config> = {
+  defaults,
+  fields: {
+    kind: oneOf("document", "code", "preview"),
+    opens: oneOf("split", "sheet", "fullscreen", "inline"),
+    resizable: bool,
+    surface: oneOf("card", "flush"),
+    versions: bool,
+    copy: bool,
+    download: bool,
+    close: bool,
+  },
 }
 
 /** Common ways to show an artifact. */
@@ -413,7 +430,7 @@ function Stage({ c }: { c: Config }) {
 }
 
 export function ArtifactBuilder() {
-  const [c, setC] = React.useState<Config>(defaults)
+  const { c, setC, share } = useDesign(design)
   const set =
     <K extends keyof Config>(key: K) =>
     (value: Config[K]) =>
@@ -422,12 +439,7 @@ export function ArtifactBuilder() {
   return (
     <div className="grid min-h-0 flex-1 lg:grid-cols-[20rem_minmax(0,1fr)]">
       <aside className="flex flex-col gap-5 overflow-y-auto border-b p-5 lg:h-[calc(100svh-3.5rem-1px)] lg:border-r lg:border-b-0">
-        <div className="flex items-center justify-between">
-          <h1 className="text-sm font-semibold">Artifact</h1>
-          <Button variant="ghost" size="xs" onClick={() => setC(defaults)}>
-            Reset
-          </Button>
-        </div>
+        <StudioHeader title="Artifact" share={share} onReset={() => setC(defaults)} />
         <ControlGroup title="Presets">
           <div className="flex flex-col gap-1.5">
             {presets.map((p) => (

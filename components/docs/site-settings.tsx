@@ -4,25 +4,17 @@ import * as React from "react"
 
 import { applyStoredTheme } from "@/components/docs/theme-state"
 import { VoiceOrbProvider, type VoiceOrbVariant } from "@/components/voice/voice-orb"
+import { orbVariants } from "@/lib/theme"
 
 const ORB_KEY = "jds:orb"
-// Face isn't shipped yet, so a saved "face" falls back to the default in production.
-const ORB_VARIANTS = [
-  "particles",
-  ...(process.env.NODE_ENV === "production" ? [] : ["face"]),
-  "ring",
-  "wave",
-  "aura",
-  "bars",
-  "halftone",
-  "plasma",
-  "liquid",
-  "glass",
-  "dot",
-]
-const isOrbVariant = (v: string | null): v is VoiceOrbVariant => !!v && ORB_VARIANTS.includes(v)
+const isOrbVariant = (v: string | null): v is VoiceOrbVariant => !!v && orbVariants.includes(v)
 
-type SiteSettings = { orb: VoiceOrbVariant; setOrb: (v: VoiceOrbVariant) => void }
+type SiteSettings = {
+  orb: VoiceOrbVariant
+  setOrb: (v: VoiceOrbVariant) => void
+  /** Shows an orb without saving it, e.g. from a shared link. Null goes back to the saved one. */
+  previewOrb: (v: string | null) => void
+}
 
 const SiteSettingsContext = React.createContext<SiteSettings | null>(null)
 
@@ -61,7 +53,16 @@ export function SiteSettingsProvider({ children }: { children: React.ReactNode }
     } catch {}
   }, [])
 
-  const value = React.useMemo(() => ({ orb, setOrb }), [orb, setOrb])
+  const previewOrb = React.useCallback((v: string | null) => {
+    if (isOrbVariant(v)) return setOrbState(v)
+    let saved: string | null = null
+    try {
+      saved = localStorage.getItem(ORB_KEY)
+    } catch {}
+    setOrbState(isOrbVariant(saved) ? saved : "particles")
+  }, [])
+
+  const value = React.useMemo(() => ({ orb, setOrb, previewOrb }), [orb, setOrb, previewOrb])
 
   return (
     <SiteSettingsContext.Provider value={value}>

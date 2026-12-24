@@ -5,8 +5,10 @@ import Link from "next/link"
 import { cn } from "cn"
 
 import { ControlGroup, Range, Segmented, Text, Toggle } from "@/components/studio/controls"
-import { render } from "@/components/studio/jsx"
+import { attr, render } from "@/components/studio/jsx"
 import { studioMarkdown } from "@/components/studio/markdown"
+import { StudioHeader } from "@/components/studio/studio-header"
+import { useDesign } from "@/components/studio/use-design"
 import { StudioCode } from "@/components/studio/studio-code"
 import { Button } from "@/components/ui/button"
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
@@ -14,6 +16,7 @@ import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group"
 import { RegenerateIcon } from "@/lib/icons"
 import { useSimulatedVoiceAgent } from "@/recipes/voice-agent/session"
 import { VoiceAgent } from "@/recipes/voice-agent/voice-agent"
+import { bool, number, oneOf, text, type Design } from "@/lib/studio-design"
 
 type Config = {
   layout: "split" | "focus"
@@ -41,6 +44,21 @@ const defaults: Config = {
   subtitle: "Calendar and email assistant",
 }
 
+const design: Design<Config> = {
+  defaults,
+  fields: {
+    layout: oneOf("split", "focus"),
+    captions: oneOf("line", "transcript", "off"),
+    waveform: bool,
+    status: bool,
+    handoff: bool,
+    backdrop: oneOf("none", "glow"),
+    orbSize: number(96, 260),
+    agentName: text,
+    subtitle: text,
+  },
+}
+
 /** Common call screens to start from. */
 const presets: { name: string; body: string; config: Partial<Config> }[] = [
   { name: "Call screen", body: "Call plus actions and transcript", config: {} },
@@ -65,8 +83,8 @@ const presets: { name: string; body: string; config: Partial<Config> }[] = [
 function props(c: Config) {
   const p = ["session={session}"]
   if (c.layout !== "split") p.push(`layout="${c.layout}"`)
-  if (c.agentName !== "Aria") p.push(`agentName="${c.agentName}"`)
-  if (c.subtitle) p.push(`subtitle="${c.subtitle}"`)
+  if (c.agentName !== "Aria") p.push(attr("agentName", c.agentName))
+  if (c.subtitle) p.push(attr("subtitle", c.subtitle))
   if (c.captions !== "line") p.push(`captions="${c.captions}"`)
   if (c.waveform) p.push("waveform")
   if (!c.status) p.push("status={false}")
@@ -113,7 +131,7 @@ function generateMarkdown(c: Config) {
 }
 
 export function VoiceCallBuilder() {
-  const [c, setC] = React.useState<Config>(defaults)
+  const { c, setC, share } = useDesign(design)
   const [surface, setSurface] = React.useState<Surface>("page")
   const session = useSimulatedVoiceAgent()
   const set =
@@ -144,12 +162,7 @@ export function VoiceCallBuilder() {
   return (
     <div className="grid min-h-0 flex-1 lg:grid-cols-[20rem_minmax(0,1fr)]">
       <aside className="flex flex-col gap-5 overflow-y-auto border-b p-5 lg:h-[calc(100svh-3.5rem-1px)] lg:border-r lg:border-b-0">
-        <div className="flex items-center justify-between">
-          <h1 className="text-sm font-semibold">Voice call</h1>
-          <Button variant="ghost" size="xs" onClick={() => setC(defaults)}>
-            Reset
-          </Button>
-        </div>
+        <StudioHeader title="Voice call" share={share} onReset={() => setC(defaults)} />
         <ControlGroup title="Presets">
           <div className="flex flex-col gap-1.5">
             {presets.map((p) => (

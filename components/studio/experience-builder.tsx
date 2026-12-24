@@ -10,8 +10,8 @@ import {
   CommandBarInput,
   CommandBarList,
 } from "@/components/ai/command-bar"
-import { MessageStyleProvider, type MessageStyle } from "@/components/ai/message"
-import { ModelPicker, type Model } from "@/components/ai/model-picker"
+import { MessageStyleProvider } from "@/components/ai/message"
+import { ModelPicker } from "@/components/ai/model-picker"
 import {
   PromptInput,
   PromptInputAttachButton,
@@ -35,10 +35,11 @@ import {
   Swatches,
 } from "@/components/docs/color-picker"
 import { useSiteSettings } from "@/components/docs/site-settings"
-import { useThemeState } from "@/components/docs/theme-state"
+import { domSettings, useThemeState } from "@/components/docs/theme-state"
 import { ControlGroup, Segmented, Toggle } from "@/components/studio/controls"
-import { render, type Node } from "@/components/studio/jsx"
 import { studioMarkdown } from "@/components/studio/markdown"
+import { StudioHeader } from "@/components/studio/studio-header"
+import { useDesign } from "@/components/studio/use-design"
 import { StudioCode } from "@/components/studio/studio-code"
 import { Button } from "@/components/ui/button"
 import { CommandGroup, CommandItem } from "@/components/ui/command"
@@ -48,323 +49,45 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group"
 import type { VoiceOrbVariant } from "@/components/voice/voice-orb"
 import { AddIcon, ChartIcon, ReasoningIcon, ResearchIcon, SparkleIcon, WebSearchIcon } from "@/lib/icons"
-import { fontSnippet, themeInstall, type ThemeChoice } from "@/lib/theme"
+import {
+  experienceDefaults,
+  experienceDesign,
+  experienceFiles,
+  experienceInstall,
+  hasCommandBar,
+  layoutCode,
+  models,
+  surfaces,
+  toolOptions as tools,
+  usesComposer,
+  usesConversation,
+  type Experience as Config,
+} from "@/lib/experience"
+import { parseThemeToken, themeToken, type ThemeChoice } from "@/lib/theme"
 import ChatApp from "@/recipes/chat-app/chat-app"
 import { AgentSidePanel } from "@/recipes/agent-side-panel/agent-side-panel"
 import { useSimulatedPanel } from "@/recipes/agent-side-panel/session"
 import { useSimulatedVoiceAgent } from "@/recipes/voice-agent/session"
 import { VoiceAgent } from "@/recipes/voice-agent/voice-agent"
 
-type Surface = "chat" | "panel" | "voice"
+const toolIcons: Record<string, React.ReactNode> = { web: <WebSearchIcon />, research: <ResearchIcon />, think: <ReasoningIcon /> }
+const toolOptions = tools.map((t) => ({ ...t, icon: toolIcons[t.id] }))
 
-type Config = {
-  surface: Surface
-  // Parts
-  attach: boolean
-  mic: boolean
-  model: boolean
-  tools: boolean
-  bubbles: NonNullable<MessageStyle["bubbles"]>
-  density: NonNullable<MessageStyle["density"]>
-  panelVariant: "docked" | "floating"
-  panelSurface: "card" | "glass"
-  voiceLayout: "split" | "focus"
-  captions: "line" | "transcript" | "off"
-  backdrop: "none" | "glow"
-  // Behaviour
-  voice: boolean
-  commandBar: boolean
-}
+/** What a first-time visitor sees, before they pick anything. */
+const siteTheme = themeToken({
+  color: domSettings.color.fallback,
+  base: domSettings.base.fallback,
+  radius: domSettings.radius.fallback,
+  font: domSettings.font.fallback,
+  surface: domSettings.surface.fallback,
+  orb: "particles",
+})
 
-const defaults: Config = {
-  surface: "panel",
-  attach: true,
-  mic: true,
-  model: false,
-  tools: false,
-  bubbles: "user",
-  density: "comfortable",
-  panelVariant: "floating",
-  panelSurface: "card",
-  voiceLayout: "focus",
-  captions: "transcript",
-  backdrop: "glow",
-  voice: true,
-  commandBar: true,
-}
+/** The install, then the one line that's yours to add. */
+const oneInstall = (c: Config, t: ThemeChoice) => `# Install\n${experienceInstall(c, t)}\n\n${layoutCode(t)}`
 
-const surfaces: { value: Surface; title: string; body: string; recipe: string }[] = [
-  { value: "chat", title: "Chat app", body: "A full-page chat with conversations and a composer.", recipe: "chat-app" },
-  { value: "panel", title: "Side panel copilot", body: "An agent panel over your existing app.", recipe: "agent-side-panel" },
-  { value: "voice", title: "Voice agent", body: "A call screen with the orb, captions and controls.", recipe: "voice-agent" },
-]
-
-const models: Model[] = [
-  { id: "sonnet", name: "Claude Sonnet 5.5", description: "Everyday tasks" },
-  { id: "opus", name: "Claude Opus 5.5", description: "Hardest problems" },
-]
-
-const toolOptions = [
-  { id: "web", label: "Web search", icon: <WebSearchIcon /> },
-  { id: "research", label: "Deep research", icon: <ResearchIcon /> },
-  { id: "think", label: "Think", icon: <ReasoningIcon /> },
-]
-
-const usesComposer = (c: Config) => c.surface !== "voice"
-const usesConversation = (c: Config) => c.surface !== "voice"
-
-/* ---------- Code generation ---------- */
-
-function composerNode(c: Config): Node {
-  const tools: Node[] = []
-  if (c.attach) tools.push("<PromptInputAttachButton />")
-  if (c.tools) tools.push("<PromptInputOptionMenu options={tools} value={enabled} onValueChange={setEnabled} />")
-  const actions: Node[] = []
-  if (c.model) actions.push("<ModelPicker models={models} value={model} onValueChange={setModel} />")
-  if (c.mic) actions.push("<PromptInputMic />")
-  if (c.surface === "panel" && c.voice) actions.push("<AgentPanelVoiceButton />")
-  actions.push("<PromptInputSubmit onStop={stop} />")
-  return {
-    tag: "PromptInput",
-    props: ["status={status}", "onSubmit={({ text, files }) => sendMessage({ text, files })}"],
-    children: [
-      "<PromptInputTextarea />",
-      {
-        tag: "PromptInputToolbar",
-        children: [
-          tools.length ? { tag: "PromptInputTools", children: tools } : "<PromptInputTools />",
-          actions.length > 1 ? { tag: "div", props: ['className="flex min-w-0 items-center gap-1"'], children: actions } : actions[0],
-        ],
-      },
-    ],
-  }
-}
-
-/** The composer as a render prop, indented to sit inside a recipe's props. */
-function composerProp(c: Config, depth: number) {
-  const body = render(composerNode(c), depth + 1)
-  const pad = "  ".repeat(depth)
-  return `composer={({ status, sendMessage, stop }) => (\n${body}\n${pad})}`
-}
-
-function pageCode(c: Config) {
-  if (c.surface === "voice") {
-    const props = ["session={session}"]
-    if (c.voiceLayout !== "split") props.push(`layout="${c.voiceLayout}"`)
-    if (c.captions !== "line") props.push(`captions="${c.captions}"`)
-    if (c.backdrop !== "none") props.push(`backdrop="${c.backdrop}"`)
-    return `// app/voice/page.tsx
-"use client"
-
-import { useSimulatedVoiceAgent } from "@/components/voice-agent/session"
-import { VoiceAgent } from "@/components/voice-agent/voice-agent"
-
-export default function VoicePage() {
-  // Swap for a hook that returns a VoiceAgentSession from your realtime provider.
-  const session = useSimulatedVoiceAgent()
-  return (
-${render({ tag: "VoiceAgent", props: [...props, 'className="h-svh rounded-none border-0"'] }, 2)}
-  )
-}`
-  }
-  if (c.surface === "chat") {
-    return `// app/chat/page.tsx
-"use client"
-
-${c.tools || c.model ? 'import * as React from "react"\n' : ""}import ChatApp from "@/components/chat-app/chat-app"
-${composerImports(c)}
-${composerData(c)}
-export default function ChatPage() {
-${composerState(c)}  return (
-    <ChatApp
-      ${composerProp(c, 3)}
-    />
-  )
-}`
-  }
-  const panel: string[] = []
-  if (c.panelVariant !== "docked") panel.push(`variant: "${c.panelVariant}"`)
-  if (c.panelSurface !== "card") panel.push(`surface: "${c.panelSurface}"`)
-  return `// app/(app)/layout.tsx: the panel sits over every page of your app
-"use client"
-
-import * as React from "react"
-import { AgentSidePanel } from "@/components/agent-side-panel/agent-side-panel"
-import { useSimulatedPanel } from "@/components/agent-side-panel/session"
-${composerImports(c)}${c.commandBar ? '\nimport { AppCommandBar } from "@/components/app-command-bar"' : ""}
-import { Button } from "@/components/ui/button"
-${composerData(c)}
-export default function AppLayout({ children }: { children: React.ReactNode }) {
-  const [open, setOpen] = React.useState(false)
-${composerState(c)}  // Sample replies. For a real model, install @jds/agent-side-panel-ai-sdk and use useAiSdkPanel()${c.voice ? ";\n  // add voice from your realtime provider" : ""}.
-  const ${c.voice ? "session" : "{ chat }"} = useSimulatedPanel()
-  return (
-    <>
-      {children}
-      {!open && (
-        <Button className="fixed right-4 bottom-4 z-40" onClick={() => setOpen(true)}>
-          Ask agent
-        </Button>
-      )}
-      <AgentSidePanel
-        session={${c.voice ? "session" : "{ chat }"}}
-        open={open}
-        onOpenChange={setOpen}${panel.length ? `\n        panel={{ ${panel.join(", ")} }}` : ""}
-        ${composerProp(c, 4)}
-      />${
-        c.commandBar
-          ? `
-      <AppCommandBar
-        onAsk={(question) => {
-          setOpen(true)
-          ${c.voice ? "session.chat" : "chat"}.sendMessage({ text: question })
-        }}
-      />`
-          : ""
-      }
-    </>
-  )
-}`
-}
-
-/** The sample lists the composer's menus read, so the export runs before you add your own. */
-function composerData(c: Config) {
-  const lists: string[] = []
-  if (c.tools) lists.push(`const tools = [\n${toolOptions.map((t) => `  { id: "${t.id}", label: "${t.label}" },`).join("\n")}\n]`)
-  if (c.model)
-    lists.push(
-      `const models = [\n${models.map((m) => `  { id: "${m.id}", name: "${m.name}", description: "${m.description}" },`).join("\n")}\n]`,
-    )
-  return lists.length ? `\n${lists.join("\n\n")}\n` : ""
-}
-
-function composerState(c: Config) {
-  const lines: string[] = []
-  if (c.tools) lines.push(`  const [enabled, setEnabled] = React.useState(["${toolOptions[0].id}"])\n`)
-  if (c.model) lines.push(`  const [model, setModel] = React.useState("${models[0].id}")\n`)
-  return lines.join("")
-}
-
-/** An import line, wrapped one name per line past 100 columns, the way Prettier would. */
-function importLine(names: string[], from: string) {
-  const line = `import { ${names.join(", ")} } from "${from}"`
-  return line.length <= 100 ? line : `import {\n  ${names.join(",\n  ")},\n} from "${from}"`
-}
-
-function composerImports(c: Config) {
-  const parts = ["PromptInput", "PromptInputSubmit", "PromptInputTextarea", "PromptInputToolbar", "PromptInputTools"]
-  if (c.attach) parts.push("PromptInputAttachButton")
-  const lines = [importLine(parts.sort(), "@/components/ai/prompt-input")]
-  if (c.mic) lines.push('import { PromptInputMic } from "@/components/ai/prompt-input-mic"')
-  if (c.tools) lines.push('import { PromptInputOptionMenu } from "@/components/ai/prompt-input-option-menu"')
-  if (c.model) lines.push('import { ModelPicker } from "@/components/ai/model-picker"')
-  if (c.surface === "panel" && c.voice) lines.push('import { AgentPanelVoiceButton } from "@/components/ai/agent-panel"')
-  return lines.join("\n")
-}
-
-function layoutCode(c: Config, t: ThemeChoice) {
-  const font = fontSnippet(t)
-  const style: string[] = []
-  if (usesConversation(c)) {
-    if (c.bubbles !== "user") style.push(`bubbles="${c.bubbles}"`)
-    if (c.density !== "comfortable") style.push(`density="${c.density}"`)
-  }
-  let inner = "{children}"
-  // The side panel renders its own bar, so asking can open the panel.
-  if (c.commandBar && c.surface === "chat") inner += "\n<AppCommandBar />"
-  if (style.length) inner = `<MessageStyleProvider ${style.join(" ")}>\n  ${inner.replace("\n", "\n  ")}\n</MessageStyleProvider>`
-  inner = `<VoiceOrbProvider variant="${t.orb}">\n  ${inner.replace(/\n/g, "\n  ")}\n</VoiceOrbProvider>`
-  const imports = ['import { VoiceOrbProvider } from "@/components/voice/voice-orb"']
-  if (style.length) imports.push('import { MessageStyleProvider } from "@/components/ai/message"')
-  if (c.commandBar && c.surface === "chat") imports.push('import { AppCommandBar } from "@/components/app-command-bar"')
-  // Imports first, then the font loader, as the file would be written.
-  const [fontImport, fontLoader] = font ? font.split("\n\n") : []
-  if (fontImport) imports.unshift(fontImport)
-  imports.push('import "./globals.css"')
-  return `// app/layout.tsx
-${imports.join("\n")}
-${fontLoader ? `\n${fontLoader}\n` : ""}
-export default function RootLayout({ children }: { children: React.ReactNode }) {
-  return (
-    <html lang="en"${font ? " className={sans.variable}" : ""}>
-      <body>
-        ${inner.replace(/\n/g, "\n        ")}
-      </body>
-    </html>
-  )
-}`
-}
-
-/** With a side panel, asking opens the panel. In a chat app the answer shows in the bar. */
-function commandBarCode(c: Config) {
-  const panel = c.surface === "panel"
-  const parts = ["CommandBar", "CommandBarAsk", "CommandBarDialog", "CommandBarFooter", "CommandBarInput", "CommandBarList"]
-  if (!panel) parts.push("CommandBarAnswer")
-  return `// components/app-command-bar.tsx: ⌘K anywhere to run a command or ask the agent
-"use client"
-
-import * as React from "react"
-import { useRouter } from "next/navigation"
-${importLine(parts.sort(), "@/components/ai/command-bar")}
-import { CommandGroup, CommandItem } from "@/components/ui/command"
-
-export function AppCommandBar(${panel ? "{ onAsk }: { onAsk: (question: string) => void }" : ""}) {
-  const router = useRouter()
-  const [open, setOpen] = React.useState(false)
-${panel ? "" : `  const [answer, setAnswer] = React.useState("")
-  // Swap for your agent, and stream its reply into answer.
-  const ask = (question: string) => setAnswer(\`Sample answer to: \${question}\`)
-`}  return (
-    <CommandBarDialog open={open} onOpenChange={setOpen}>
-      <CommandBar
-        onAsk={${panel ? `(question) => {
-          setOpen(false)
-          onAsk(question)
-        }` : "ask"}}
-      >
-        <CommandBarInput />
-        <CommandBarList>
-          <CommandBarAsk />
-          <CommandGroup heading="Actions">
-            <CommandItem
-              onSelect={() => {
-                setOpen(false)
-                router.push("/")
-              }}
-            >
-              Go home
-            </CommandItem>
-          </CommandGroup>
-        </CommandBarList>
-${panel ? "" : "        <CommandBarAnswer>{answer}</CommandBarAnswer>\n"}        <CommandBarFooter />
-      </CommandBar>
-    </CommandBarDialog>
-  )
-}`
-}
-
-function installCommand(c: Config, t: ThemeChoice) {
-  const items = [surfaces.find((s) => s.value === c.surface)!.recipe]
-  if (usesComposer(c)) {
-    items.push("prompt-input")
-    if (c.mic) items.push("prompt-input-mic")
-    if (c.tools) items.push("prompt-input-option-menu")
-    if (c.model) items.push("model-picker")
-  }
-  if (c.commandBar && c.surface !== "voice") items.push("command-bar")
-  return themeInstall(
-    t,
-    items.map((i) => `@jds/${i}`),
-  )
-    .map((c) => `npx ${c}`)
-    .join("\n")
-}
-
-function generateCode(c: Config, t: ThemeChoice) {
-  const parts = [`# Install\n${installCommand(c, t)}`, layoutCode(c, t), pageCode(c)]
-  if (c.commandBar && c.surface !== "voice") parts.push(commandBarCode(c))
-  return parts.join("\n\n")
-}
+const everyFile = (c: Config, t: ThemeChoice) =>
+  [oneInstall(c, t), ...experienceFiles(c, t).map((f) => `// ${f.path}\n${f.code}`)].join("\n\n")
 
 function generateMarkdown(c: Config, t: ThemeChoice) {
   const surface = surfaces.find((s) => s.value === c.surface)!
@@ -384,18 +107,18 @@ function generateMarkdown(c: Config, t: ThemeChoice) {
   if (c.surface !== "voice") choices.push(["⌘K command bar", c.commandBar ? "on" : "off"])
   return studioMarkdown({
     title: `${surface.title} with JDS`,
-    intro: "A complete agent experience assembled from JDS: the theme, the providers in the root layout, and the page.",
+    intro: "A complete agent experience assembled from JDS: the theme, the components, and the files that put them together.",
     choices,
-    install: installCommand(c, t),
+    install: experienceInstall(c, t),
     placement: [
-      "Run the install once: it adds the theme and every component and recipe below.",
-      "Put the providers in the root layout so the theme, orb and message style apply everywhere.",
+      "Run the install once: it adds the theme, every component and the files below.",
+      "Wrap the root layout's children in AppProviders. That's the only edit by hand.",
       c.surface === "panel"
-        ? "Put the panel in the layout that wraps your app's pages, then move its Ask agent button wherever suits your app."
-        : "Add the page at its route.",
+        ? "Move the panel's Ask agent button in components/app/app-agent.tsx wherever suits your app."
+        : `Open /${c.surface} to see it.`,
       "Swap the simulated session for your backend: useChat for chat, your realtime provider for voice.",
     ],
-    code: generateCode(c, t),
+    code: everyFile(c, t),
   })
 }
 
@@ -510,13 +233,13 @@ function AppPreview({ c }: { c: Config }) {
       {/* transform-gpu contains the panel's fixed positioning inside the preview. */}
       <div className="relative flex min-h-0 flex-1 transform-gpu overflow-hidden">
         {c.surface === "chat" && (
-          <div className="flex min-h-0 flex-1 [&>div]:h-full [&>div]:rounded-none [&>div]:border-0">
-            <ChatApp composer={(api) => <Composer c={c} {...api} />} />
+          <div className="flex min-h-0 flex-1">
+            <ChatApp className="h-full rounded-none border-0" composer={(api) => <Composer c={c} {...api} />} />
           </div>
         )}
         {c.surface === "panel" && <PanelSurface c={c} />}
         {c.surface === "voice" && <VoiceSurface c={c} />}
-        {c.commandBar && c.surface !== "voice" && !command && (
+        {hasCommandBar(c) && !command && (
           <button
             type="button"
             onClick={() => setCommand(true)}
@@ -544,10 +267,31 @@ function Step({ n, title, children }: { n: number; title: string; children: Reac
 }
 
 export function ExperienceBuilder() {
-  const [c, setC] = React.useState<Config>(defaults)
   const theme = useThemeState()
-  const { orb, setOrb } = useSiteSettings()
-  const choice: ThemeChoice = { ...theme.values, orb }
+  const { orb, setOrb, previewOrb } = useSiteSettings()
+  const { color, base, radius, font, surface } = theme.values
+  const choice: ThemeChoice = { color, base, radius, font, surface, orb }
+  const token = themeToken(choice)
+  const { c, setC, share } = useDesign(experienceDesign, {
+    params: { theme: token },
+    changed: token !== siteTheme,
+    // A link shows its own theme here without replacing the one the visitor saved.
+    read: (params) => {
+      const linked = parseThemeToken(params.get("theme"))
+      if (!linked) return
+      const { orb: linkedOrb, ...look } = linked
+      theme.preview(look)
+      previewOrb(linkedOrb)
+    },
+  })
+  const { restore } = theme
+  React.useEffect(
+    () => () => {
+      restore()
+      previewOrb(null)
+    },
+    [restore, previewOrb],
+  )
   const set =
     <K extends keyof Config>(key: K) =>
     (value: Config[K]) =>
@@ -556,12 +300,7 @@ export function ExperienceBuilder() {
   return (
     <div className="grid min-h-0 flex-1 lg:grid-cols-[20rem_minmax(0,1fr)]">
       <aside className="flex flex-col gap-5 overflow-y-auto border-b p-5 lg:h-[calc(100svh-3.5rem-1px)] lg:border-r lg:border-b-0">
-        <div className="flex items-center justify-between">
-          <h1 className="text-sm font-semibold">Build an experience</h1>
-          <Button variant="ghost" size="xs" onClick={() => setC(defaults)}>
-            Reset
-          </Button>
-        </div>
+        <StudioHeader title="Build an experience" share={share} onReset={() => setC(experienceDefaults)} />
         <Step n={1} title="What are you building?">
           <div className="flex flex-col gap-1.5" role="radiogroup">
             {surfaces.map((s) => (
@@ -750,10 +489,16 @@ export function ExperienceBuilder() {
             markdown={() => generateMarkdown(c, choice)}
             scopes={[
               {
-                value: "app",
-                label: "Whole app",
-                code: generateCode(c, choice),
-                note: "One install, the providers for your root layout, and the page. Swap the simulated sessions for your backend.",
+                value: "install",
+                label: "One install",
+                code: oneInstall(c, choice),
+                note: "Adds the theme, every component and the files that put them together. It replaces your theme variables, and leaves your root layout to you. Swap the simulated sessions for your backend.",
+              },
+              {
+                value: "files",
+                label: "Every file",
+                code: everyFile(c, choice),
+                note: "The same install, with the files it writes, to read before you run it.",
               },
             ]}
           />

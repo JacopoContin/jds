@@ -1,6 +1,7 @@
 "use client"
 
 import * as React from "react"
+import { cn } from "cn"
 
 import { ContextMeter } from "@/components/ai/context-meter"
 import {
@@ -78,7 +79,14 @@ function ComposerSlot({ render, ...api }: ComposerApi & { render: (api: Composer
  * A full chat screen. Pass `composer` to replace the default composer, e.g. with code from
  * the Prompt Input Studio; the conversation itself is scripted.
  */
-export default function ChatApp({ composer }: { composer?: (api: ComposerApi) => React.ReactNode }) {
+export default function ChatApp({
+  composer,
+  className,
+}: {
+  composer?: (api: ComposerApi) => React.ReactNode
+  /** Sizes and frames the screen, e.g. "h-svh rounded-none border-0" to fill the page. */
+  className?: string
+}) {
   const [active, setActive] = React.useState("t1")
   const [threadsOpen, setThreadsOpen] = React.useState(false)
   const [query, setQuery] = React.useState("")
@@ -167,7 +175,7 @@ export default function ChatApp({ composer }: { composer?: (api: ComposerApi) =>
   )
 
   return (
-    <div className="flex h-160 max-h-dvh w-full overflow-hidden rounded-2xl border bg-background">
+    <div className={cn("flex h-160 max-h-dvh w-full overflow-hidden rounded-2xl border bg-background", className)}>
       <aside className="hidden w-64 shrink-0 flex-col border-r bg-sidebar md:flex">{threadList}</aside>
 
       <section className="flex min-w-0 flex-1 flex-col">

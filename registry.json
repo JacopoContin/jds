@@ -2622,7 +2622,9 @@
       "type": "registry:block",
       "title": "Chat app",
       "description": "A full chat screen: searchable conversation list, model picker and context meter in the header, and a composer you can swap for one from the Prompt Input Studio.",
-      "dependencies": [],
+      "dependencies": [
+        "cn@^0.4.0"
+      ],
       "registryDependencies": [
         "@jds/button",
         "@jds/context-meter",

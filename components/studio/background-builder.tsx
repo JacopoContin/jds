@@ -8,13 +8,15 @@ import { Suggestion, Suggestions } from "@/components/ai/suggestions"
 import { ControlGroup, Range, Segmented } from "@/components/studio/controls"
 import { render } from "@/components/studio/jsx"
 import { studioMarkdown } from "@/components/studio/markdown"
+import { StudioHeader } from "@/components/studio/studio-header"
+import { useDesign } from "@/components/studio/use-design"
 import { StudioCode } from "@/components/studio/studio-code"
-import { Button } from "@/components/ui/button"
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group"
 import { CallControls, CallEnd, CallInterrupt, CallMute } from "@/components/voice/call-controls"
 import { VoiceOrb } from "@/components/voice/voice-orb"
 import { useSimulatedSpectrum } from "@/hooks/use-simulated-spectrum"
+import { number, oneOf, type Design } from "@/lib/studio-design"
 
 type Config = {
   variant: AmbientBackgroundVariant
@@ -28,6 +30,16 @@ type Config = {
 type Surface = "chat" | "voice"
 
 const defaults: Config = { variant: "mesh", intensity: 60, speed: 1, grain: 30 }
+
+const design: Design<Config> = {
+  defaults,
+  fields: {
+    variant: oneOf("mesh", "aurora", "spotlight", "rays", "waves", "dots", "grid"),
+    intensity: number(10, 100),
+    speed: number(0, 2),
+    grain: number(0, 100),
+  },
+}
 
 const presets: { name: string; body: string; config: Config }[] = [
   { name: "Calm mesh", body: "Drifting glows, light grain", config: defaults },
@@ -152,7 +164,7 @@ function VoiceSurface() {
 }
 
 export function BackgroundBuilder() {
-  const [c, setC] = React.useState<Config>(defaults)
+  const { c, setC, share } = useDesign(design)
   const [surface, setSurface] = React.useState<Surface>("chat")
   const set =
     <K extends keyof Config>(key: K) =>
@@ -162,12 +174,7 @@ export function BackgroundBuilder() {
   return (
     <div className="grid min-h-0 flex-1 lg:grid-cols-[20rem_minmax(0,1fr)]">
       <aside className="flex flex-col gap-5 overflow-y-auto border-b p-5 lg:h-[calc(100svh-3.5rem-1px)] lg:border-r lg:border-b-0">
-        <div className="flex items-center justify-between">
-          <h1 className="text-sm font-semibold">Backgrounds</h1>
-          <Button variant="ghost" size="xs" onClick={() => setC(defaults)}>
-            Reset
-          </Button>
-        </div>
+        <StudioHeader title="Backgrounds" share={share} onReset={() => setC(defaults)} />
         <ControlGroup title="Presets">
           <div className="flex flex-col gap-2">
             {presets.map((p) => (

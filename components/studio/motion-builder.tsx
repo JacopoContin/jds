@@ -6,11 +6,14 @@ import { cn } from "cn"
 
 import { ControlGroup, Range, Segmented, Toggle } from "@/components/studio/controls"
 import { studioMarkdown } from "@/components/studio/markdown"
+import { StudioHeader } from "@/components/studio/studio-header"
+import { useDesign } from "@/components/studio/use-design"
 import { StudioCode } from "@/components/studio/studio-code"
 import { Button } from "@/components/ui/button"
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
 import { useSimulatedSpectrum } from "@/hooks/use-simulated-spectrum"
 import { PlayIcon, SparkleIcon } from "@/lib/icons"
+import { bool, number, oneOf, type Design } from "@/lib/studio-design"
 
 type SpringName = "snappy" | "gentle" | "soft"
 /** Stiffness as set in lib/motion, and bounce as a percent: 0 settles without overshoot. */
@@ -49,6 +52,39 @@ const defaults: Config = {
   rise: 6,
   blur: true,
   stagger: 40,
+}
+
+const springNames = ["snappy", "gentle", "soft"] as const
+const stiffness = number(60, 900)
+const bounce = number(0, 60)
+
+/** Speed and bounce per spring, e.g. 520_4-260_7-120_18. Mass isn't a control, so it stays as shipped. */
+const springs: Design<Config>["fields"]["springs"] = {
+  read: (raw) => {
+    const parts = raw.split("-").map((s) => s.split("_"))
+    if (parts.length !== springNames.length) return
+    const next = { ...defaults.springs }
+    for (const [i, name] of springNames.entries()) {
+      const s = stiffness.read(parts[i][0] ?? "")
+      const b = bounce.read(parts[i][1] ?? "")
+      if (s === undefined || b === undefined) return
+      next[name] = { ...next[name], stiffness: s, bounce: b }
+    }
+    return next
+  },
+  write: (v) => springNames.map((n) => `${stiffness.write(v[n].stiffness)}_${bounce.write(v[n].bounce)}`).join("-"),
+}
+
+const design: Design<Config> = {
+  defaults,
+  fields: {
+    springs,
+    durationScale: number(0.5, 2),
+    ease: oneOf("smooth", "sharp", "standard"),
+    rise: number(0, 20),
+    blur: bool,
+    stagger: number(0, 120),
+  },
 }
 
 const presets: { name: string; body: string; config: Config }[] = [
@@ -479,7 +515,7 @@ function SpringControls({
 }
 
 export function MotionBuilder() {
-  const [c, setC] = React.useState<Config>(defaults)
+  const { c, setC, share } = useDesign(design)
   const [play, setPlay] = React.useState(0)
   const set =
     <K extends keyof Config>(key: K) =>
@@ -496,12 +532,7 @@ export function MotionBuilder() {
   return (
     <div className="grid min-h-0 flex-1 lg:grid-cols-[20rem_minmax(0,1fr)]">
       <aside className="flex flex-col gap-5 overflow-y-auto border-b p-5 lg:h-[calc(100svh-3.5rem-1px)] lg:border-r lg:border-b-0">
-        <div className="flex items-center justify-between">
-          <h1 className="text-sm font-semibold">Motion</h1>
-          <Button variant="ghost" size="xs" onClick={() => apply(defaults)}>
-            Reset
-          </Button>
-        </div>
+        <StudioHeader title="Motion" share={share} onReset={() => apply(defaults)} />
         <ControlGroup title="Presets">
           <div className="flex flex-col gap-2">
             {presets.map((p) => (
