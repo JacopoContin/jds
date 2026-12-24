@@ -35,6 +35,7 @@ export function Segmented<T extends string>({
     <div className="flex flex-col gap-2">
       <Label>{label}</Label>
       <ToggleGroup
+        aria-label={label}
         value={[value]}
         onValueChange={(v) => v[0] && onChange(v[0] as T)}
         variant="segmented"
@@ -83,7 +84,7 @@ export function Range({
           {unit}
         </span>
       </div>
-      <Slider value={value} min={min} max={max} step={step} onValueChange={(v) => onChange(v as number)} />
+      <Slider aria-label={label} value={value} min={min} max={max} step={step} onValueChange={(v) => onChange(v as number)} />
     </div>
   )
 }

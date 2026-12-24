@@ -171,11 +171,11 @@ ${render({ tag: "VoiceAgent", props: [...props, 'className="h-svh rounded-none b
     return `// app/chat/page.tsx
 "use client"
 
-import ChatApp from "@/components/chat-app/chat-app"
+${c.tools || c.model ? 'import * as React from "react"\n' : ""}import ChatApp from "@/components/chat-app/chat-app"
 ${composerImports(c)}
-
+${composerData(c)}
 export default function ChatPage() {
-  return (
+${composerState(c)}  return (
     <ChatApp
       ${composerProp(c, 3)}
     />
@@ -191,24 +191,58 @@ export default function ChatPage() {
 import * as React from "react"
 import { AgentSidePanel } from "@/components/agent-side-panel/agent-side-panel"
 import { useSimulatedPanel } from "@/components/agent-side-panel/session"
-${composerImports(c)}
-
+${composerImports(c)}${c.commandBar ? '\nimport { AppCommandBar } from "@/components/app-command-bar"' : ""}
+import { Button } from "@/components/ui/button"
+${composerData(c)}
 export default function AppLayout({ children }: { children: React.ReactNode }) {
   const [open, setOpen] = React.useState(false)
-  // Swap for chat from useChat${c.voice ? " and voice from your realtime provider" : ""}.
+${composerState(c)}  // Swap for chat from useChat${c.voice ? " and voice from your realtime provider" : ""}.
   const ${c.voice ? "session" : "{ chat }"} = useSimulatedPanel()
   return (
     <>
       {children}
+      {!open && (
+        <Button className="fixed right-4 bottom-4 z-40" onClick={() => setOpen(true)}>
+          Ask agent
+        </Button>
+      )}
       <AgentSidePanel
         session={${c.voice ? "session" : "{ chat }"}}
         open={open}
         onOpenChange={setOpen}${panel.length ? `\n        panel={{ ${panel.join(", ")} }}` : ""}
         ${composerProp(c, 4)}
-      />
+      />${
+        c.commandBar
+          ? `
+      <AppCommandBar
+        onAsk={(question) => {
+          setOpen(true)
+          ${c.voice ? "session.chat" : "chat"}.sendMessage({ text: question })
+        }}
+      />`
+          : ""
+      }
     </>
   )
 }`
+}
+
+/** The sample lists the composer's menus read, so the export runs before you add your own. */
+function composerData(c: Config) {
+  const lists: string[] = []
+  if (c.tools) lists.push(`const tools = [\n${toolOptions.map((t) => `  { id: "${t.id}", label: "${t.label}" },`).join("\n")}\n]`)
+  if (c.model)
+    lists.push(
+      `const models = [\n${models.map((m) => `  { id: "${m.id}", name: "${m.name}", description: "${m.description}" },`).join("\n")}\n]`,
+    )
+  return lists.length ? `\n${lists.join("\n\n")}\n` : ""
+}
+
+function composerState(c: Config) {
+  const lines: string[] = []
+  if (c.tools) lines.push(`  const [enabled, setEnabled] = React.useState(["${toolOptions[0].id}"])\n`)
+  if (c.model) lines.push(`  const [model, setModel] = React.useState("${models[0].id}")\n`)
+  return lines.join("")
 }
 
 /** An import line, wrapped one name per line past 100 columns, the way Prettier would. */
@@ -236,15 +270,17 @@ function layoutCode(c: Config, t: ThemeChoice) {
     if (c.density !== "comfortable") style.push(`density="${c.density}"`)
   }
   let inner = "{children}"
-  if (c.commandBar && c.surface !== "voice") inner += "\n<AppCommandBar />"
+  // The side panel renders its own bar, so asking can open the panel.
+  if (c.commandBar && c.surface === "chat") inner += "\n<AppCommandBar />"
   if (style.length) inner = `<MessageStyleProvider ${style.join(" ")}>\n  ${inner.replace("\n", "\n  ")}\n</MessageStyleProvider>`
   inner = `<VoiceOrbProvider variant="${t.orb}">\n  ${inner.replace(/\n/g, "\n  ")}\n</VoiceOrbProvider>`
   const imports = ['import { VoiceOrbProvider } from "@/components/voice/voice-orb"']
   if (style.length) imports.push('import { MessageStyleProvider } from "@/components/ai/message"')
-  if (c.commandBar && c.surface !== "voice") imports.push('import { AppCommandBar } from "@/components/app-command-bar"')
+  if (c.commandBar && c.surface === "chat") imports.push('import { AppCommandBar } from "@/components/app-command-bar"')
   // Imports first, then the font loader, as the file would be written.
   const [fontImport, fontLoader] = font ? font.split("\n\n") : []
   if (fontImport) imports.unshift(fontImport)
+  imports.push('import "./globals.css"')
   return `// app/layout.tsx
 ${imports.join("\n")}
 ${fontLoader ? `\n${fontLoader}\n` : ""}
@@ -259,35 +295,53 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
 }`
 }
 
-const commandBarCode = `// components/app-command-bar.tsx: ⌘K anywhere to run a command or ask the agent
+/** With a side panel, asking opens the panel. In a chat app the answer shows in the bar. */
+function commandBarCode(c: Config) {
+  const panel = c.surface === "panel"
+  const parts = ["CommandBar", "CommandBarAsk", "CommandBarDialog", "CommandBarFooter", "CommandBarInput", "CommandBarList"]
+  if (!panel) parts.push("CommandBarAnswer")
+  return `// components/app-command-bar.tsx: ⌘K anywhere to run a command or ask the agent
 "use client"
 
-import {
-  CommandBar,
-  CommandBarAsk,
-  CommandBarDialog,
-  CommandBarFooter,
-  CommandBarInput,
-  CommandBarList,
-} from "@/components/ai/command-bar"
+import * as React from "react"
+import { useRouter } from "next/navigation"
+${importLine(parts.sort(), "@/components/ai/command-bar")}
 import { CommandGroup, CommandItem } from "@/components/ui/command"
 
-export function AppCommandBar() {
-  return (
-    <CommandBarDialog>
-      <CommandBar onAsk={(question) => openAgentWith(question)}>
+export function AppCommandBar(${panel ? "{ onAsk }: { onAsk: (question: string) => void }" : ""}) {
+  const router = useRouter()
+  const [open, setOpen] = React.useState(false)
+${panel ? "" : `  const [answer, setAnswer] = React.useState("")
+  // Swap for your agent, and stream its reply into answer.
+  const ask = (question: string) => setAnswer(\`Sample answer to: \${question}\`)
+`}  return (
+    <CommandBarDialog open={open} onOpenChange={setOpen}>
+      <CommandBar
+        onAsk={${panel ? `(question) => {
+          setOpen(false)
+          onAsk(question)
+        }` : "ask"}}
+      >
         <CommandBarInput />
         <CommandBarList>
           <CommandBarAsk />
           <CommandGroup heading="Actions">
-            <CommandItem onSelect={newInvoice}>New invoice</CommandItem>
+            <CommandItem
+              onSelect={() => {
+                setOpen(false)
+                router.push("/")
+              }}
+            >
+              Go home
+            </CommandItem>
           </CommandGroup>
         </CommandBarList>
-        <CommandBarFooter />
+${panel ? "" : "        <CommandBarAnswer>{answer}</CommandBarAnswer>\n"}        <CommandBarFooter />
       </CommandBar>
     </CommandBarDialog>
   )
 }`
+}
 
 function installCommand(c: Config, t: ThemeChoice) {
   const items = [surfaces.find((s) => s.value === c.surface)!.recipe]
@@ -308,7 +362,7 @@ function installCommand(c: Config, t: ThemeChoice) {
 
 function generateCode(c: Config, t: ThemeChoice) {
   const parts = [`# Install\n${installCommand(c, t)}`, layoutCode(c, t), pageCode(c)]
-  if (c.commandBar && c.surface !== "voice") parts.push(commandBarCode)
+  if (c.commandBar && c.surface !== "voice") parts.push(commandBarCode(c))
   return parts.join("\n\n")
 }
 
@@ -337,7 +391,7 @@ function generateMarkdown(c: Config, t: ThemeChoice) {
       "Run the install once: it adds the theme and every component and recipe below.",
       "Put the providers in the root layout so the theme, orb and message style apply everywhere.",
       c.surface === "panel"
-        ? "Put the panel in the layout that wraps your app's pages, with a header button that opens it."
+        ? "Put the panel in the layout that wraps your app's pages, then move its Ask agent button wherever suits your app."
         : "Add the page at its route.",
       "Swap the simulated session for your backend: useChat for chat, your realtime provider for voice.",
     ],

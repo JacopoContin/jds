@@ -92,11 +92,14 @@ function checkContrast() {
   const css = readFileSync(join(root, file), "utf8")
   const light = block(css, /:root(?:,\s*\.light)?\s*{([^}]*)}/)
   const dark = block(css, /\n\.dark\s*{([^}]*)}/)
+  // Color presets (:root[data-color="blue"]) are checked on top of the theme they override.
+  const presets = [...css.matchAll(/:root(\.dark)?\[data-color="([\w-]+)"\]\s*{([^}]*)}/g)].map(([, isDark, name, body]) => [
+    `${isDark ? "dark" : "light"}, ${name}`,
+    block(`{${body}}`, /{([^}]*)}/),
+    isDark ? { ...light, ...dark } : light,
+  ])
   let checked = 0
-  for (const [theme, vars, fallback] of [
-    ["light", light, null],
-    ["dark", dark, light],
-  ]) {
+  for (const [theme, vars, fallback] of [["light", light, null], ["dark", dark, light], ...presets]) {
     if (!vars) continue
     for (const [fg, bg, min] of pairs) {
       const a = resolve(vars, fallback, fg)

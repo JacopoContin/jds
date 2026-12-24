@@ -5,10 +5,27 @@ import { cn } from "cn"
 
 import { Badge } from "@/components/ui/badge"
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible"
-import { ChevronDownIcon, ErrorIcon, PendingIcon, SpinnerIcon, SuccessIcon, ToolIcon } from "@/lib/icons"
+import {
+  ApprovalIcon,
+  CheckIcon,
+  ChevronDownIcon,
+  CloseIcon,
+  ErrorIcon,
+  PendingIcon,
+  SpinnerIcon,
+  SuccessIcon,
+  ToolIcon,
+} from "@/lib/icons"
 
 /** Matches AI SDK tool part states. */
-type ToolState = "input-streaming" | "input-available" | "output-available" | "output-error"
+type ToolState =
+  | "input-streaming"
+  | "input-available"
+  | "approval-requested"
+  | "approval-responded"
+  | "output-available"
+  | "output-error"
+  | "output-denied"
 
 const stateMeta: Record<ToolState, { label: string; icon: React.ReactNode; className: string }> = {
   "input-streaming": {
@@ -21,15 +38,31 @@ const stateMeta: Record<ToolState, { label: string; icon: React.ReactNode; class
     icon: <SpinnerIcon className="animate-spin" />,
     className: "text-foreground",
   },
+  "approval-requested": {
+    label: "Needs approval",
+    icon: <ApprovalIcon />,
+    className: "text-foreground",
+  },
+  // Covers both answers: the SDK moves on to a result or to output-denied.
+  "approval-responded": {
+    label: "Answered",
+    icon: <CheckIcon />,
+    className: "text-muted-foreground",
+  },
   "output-available": {
     label: "Done",
     icon: <SuccessIcon />,
-    className: "text-success",
+    className: "text-success-foreground",
   },
   "output-error": {
     label: "Failed",
     icon: <ErrorIcon />,
     className: "text-destructive",
+  },
+  "output-denied": {
+    label: "Denied",
+    icon: <CloseIcon />,
+    className: "text-muted-foreground",
   },
 }
 
@@ -49,7 +82,8 @@ function ToolCallHeader({
   className,
   ...props
 }: React.ComponentProps<typeof CollapsibleTrigger> & { name: string; state: ToolState }) {
-  const meta = stateMeta[state]
+  // A state added by a later SDK release shows as pending instead of crashing the chat.
+  const meta = stateMeta[state] ?? stateMeta["input-streaming"]
   return (
     <CollapsibleTrigger
       data-slot="tool-call-header"

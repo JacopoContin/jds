@@ -2,13 +2,16 @@
 
 import * as React from "react"
 import { AnimatePresence, motion } from "motion/react"
+import { cn } from "cn"
 
 import { AgentSteps, type AgentStep } from "@/components/ai/agent-steps"
 import { Approval, type ApprovalDecision } from "@/components/ai/approval"
 import { ToolCall, ToolCallContent, ToolCallHeader, ToolCallSection, type ToolState } from "@/components/ai/tool-call"
 import { Badge } from "@/components/ui/badge"
+import { Button } from "@/components/ui/button"
 import { Empty, EmptyDescription, EmptyHeader, EmptyTitle } from "@/components/ui/empty"
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs"
+import { ChevronLeftIcon } from "@/lib/icons"
 import { spring } from "@/lib/motion"
 
 type RunStatus = "approval" | "running" | "done"
@@ -94,11 +97,22 @@ export default function AgentInbox() {
   const [runs, setRuns] = React.useState(initialRuns)
   const [filter, setFilter] = React.useState<"all" | RunStatus>("approval")
   const [selectedId, setSelectedId] = React.useState("r1")
+  // On small screens the list and the run take turns; from md up they sit side by side.
+  const [reading, setReading] = React.useState(false)
+  const list = React.useRef<HTMLDivElement>(null)
   const [decisions, setDecisions] = React.useState<Record<string, ApprovalDecision>>({})
 
   const visible = runs.filter((r) => filter === "all" || r.status === filter)
   const selected = runs.find((r) => r.id === selectedId)
   const pending = runs.filter((r) => r.status === "approval").length
+
+  const back = () => {
+    setReading(false)
+    // Return focus to the open run, or to the list when a decision took it out of view.
+    requestAnimationFrame(() =>
+      (list.current?.querySelector<HTMLElement>("[aria-current=true]") ?? list.current)?.focus(),
+    )
+  }
 
   const decide = (run: Run, ok: boolean) => {
     setDecisions((d) => ({ ...d, [run.id]: ok ? "approved" : "denied" }))
@@ -117,7 +131,14 @@ export default function AgentInbox() {
 
   return (
     <div className="flex h-160 w-full overflow-hidden rounded-2xl border bg-background">
-      <div className="flex w-full flex-col border-r md:w-80 md:shrink-0">
+      <div
+        ref={list}
+        tabIndex={-1}
+        className={cn(
+          "w-full flex-col outline-none focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:ring-inset md:flex md:w-80 md:shrink-0 md:border-r",
+          reading ? "hidden" : "flex",
+        )}
+      >
         <div className="flex items-center justify-between gap-2 border-b p-3">
           <h3 className="text-sm font-medium">Inbox</h3>
           <Tabs value={filter} onValueChange={(v) => setFilter(v as typeof filter)}>
@@ -142,7 +163,10 @@ export default function AgentInbox() {
                 <button
                   type="button"
                   aria-current={selectedId === r.id ? "true" : undefined}
-                  onClick={() => setSelectedId(r.id)}
+                  onClick={() => {
+                    setSelectedId(r.id)
+                    setReading(true)
+                  }}
                   className="flex w-full flex-col gap-1 rounded-lg px-3 py-2.5 text-left transition-colors hover:bg-accent/60 aria-[current=true]:bg-accent"
                 >
                   <span className="flex items-center gap-2 text-xs text-muted-foreground">
@@ -166,7 +190,15 @@ export default function AgentInbox() {
         </ul>
       </div>
 
-      <div className="hidden min-w-0 flex-1 flex-col md:flex">
+      <div className={cn("min-w-0 flex-1 flex-col md:flex", reading ? "flex" : "hidden")}>
+        {reading && (
+          <div className="border-b p-2 md:hidden">
+            <Button autoFocus variant="ghost" size="sm" onClick={back}>
+              <ChevronLeftIcon />
+              Inbox
+            </Button>
+          </div>
+        )}
         {selected ? (
           <AnimatePresence mode="wait" initial={false}>
             <motion.div

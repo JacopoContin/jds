@@ -323,8 +323,17 @@ export const viewport = { viewportFit: "cover" }`,
         title: "Connect your session",
         body: "chat has the shape of the AI SDK's useChat, with messages flattened to text. Add voice to enable voice mode, or leave it out.",
         code: `const { messages, status, sendMessage, stop } = useChat()
-const session = {
-  chat: { messages: toPanelMessages(messages), status, sendMessage, stop },
+const session: PanelSession = {
+  chat: {
+    messages: messages.map((m) => ({
+      id: m.id,
+      from: m.role === "user" ? "user" : "assistant",
+      text: m.parts.map((p) => (p.type === "text" ? p.text : "")).join(""),
+    })),
+    status,
+    sendMessage: ({ text, files = [] }) => sendMessage({ text, files: toFileList(files) }),
+    stop,
+  },
 }`,
       },
     ],
