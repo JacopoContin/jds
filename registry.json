@@ -2222,6 +2222,33 @@
       ]
     },
     {
+      "name": "agent-side-panel-ai-sdk",
+      "type": "registry:block",
+      "title": "Agent side panel for the AI SDK",
+      "description": "Runs the agent side panel on the AI SDK: a session hook and an API route with sample tools and signed approvals.",
+      "dependencies": [
+        "@ai-sdk/react@^4.0.214",
+        "ai@^7.1.18",
+        "zod@^4.6.5"
+      ],
+      "registryDependencies": [
+        "@jds/agent-side-panel",
+        "@jds/prompt-input"
+      ],
+      "files": [
+        {
+          "path": "recipes/agent-side-panel-ai-sdk/use-ai-sdk-panel.ts",
+          "type": "registry:component",
+          "target": "components/agent-side-panel-ai-sdk/use-ai-sdk-panel.ts"
+        },
+        {
+          "path": "recipes/agent-side-panel-ai-sdk/route.ts",
+          "type": "registry:file",
+          "target": "app/api/agent/route.ts"
+        }
+      ]
+    },
+    {
       "name": "voice-agent",
       "type": "registry:block",
       "title": "Voice agent",
@@ -2473,10 +2500,12 @@
       "name": "agent-side-panel",
       "type": "registry:block",
       "title": "Agent side panel",
-      "description": "An agent side panel over your app: chat with page context, dictation, and a hold-to-talk voice mode whose turns land back in the chat. Style the panel and orb in the Studio, bring your own composer, connect useChat.",
+      "description": "An agent side panel over your app: chat with page context, tool calls that wait for approval, dictation, and a hold-to-talk voice mode whose turns land back in the chat. Style it in the Studio, then connect a real model with one more install.",
       "dependencies": [],
       "registryDependencies": [
         "@jds/agent-panel",
+        "@jds/approval",
+        "@jds/button",
         "@jds/conversation",
         "@jds/kbd",
         "@jds/live-transcript",
@@ -2486,6 +2515,7 @@
         "@jds/push-to-talk",
         "@jds/response",
         "@jds/shimmer",
+        "@jds/tool-call",
         "@jds/utils",
         "@jds/voice-orb"
       ],

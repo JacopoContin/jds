@@ -22,3 +22,25 @@ test("voice orb studio: every slider is one named control", async ({ page }) => 
   await expect(page.getByRole("slider", { name: "Size" })).toHaveCount(1)
   for (const slider of await page.getByRole("slider").all()) await expect(slider).toHaveAccessibleName(/\S/)
 })
+
+test("agent side panel: the agent asks before it acts", async ({ page }) => {
+  await page.goto("/recipes/agent-side-panel")
+  // The page also prints the recipe's source, so look only inside the panel.
+  const panel = page.locator("[data-slot=agent-panel]")
+  const send = panel.getByRole("button", { name: "Send message" })
+  const ask = (text: string) =>
+    // Typing only counts once the page is interactive, and sending once the last reply is done.
+    expect(async () => {
+      await panel.getByRole("textbox").fill("")
+      await panel.getByRole("textbox").fill(text)
+      await expect(send).toBeEnabled({ timeout: 500 })
+      await send.click()
+    }).toPass()
+
+  await ask("Which orders are overdue?")
+  await expect(panel.getByRole("button", { name: /find_overdue_orders\s*Done/ })).toBeVisible()
+  await ask("Yes, open a claim")
+  await panel.getByRole("button", { name: "Approve", exact: true }).click()
+  await expect(panel.getByRole("button", { name: /open_claim\s*Done/ })).toBeVisible()
+  await expect(panel.getByText(/Claims are open for all three orders/)).toBeVisible()
+})

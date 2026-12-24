@@ -31,6 +31,8 @@ const releases = [
       {
         title: "Added",
         items: [
+          "Agent side panel runs on a real model: @jds/agent-side-panel-ai-sdk adds a session on the AI SDK's useChat and an API route with sample tools and signed approvals.",
+          "Agent side panel shows tool calls, approvals, attachments and errors with a retry. describeTool puts an approval in your product's words.",
           "Build an experience: pick a chat app, a side panel copilot or a voice agent, set the look, parts and behaviour, try the whole app live, and export one install, the root layout, the page and a spec.",
           "Studio page: every tool as a card with a live preview of what it makes, and a New badge on Studio in the header.",
           "Command Bar no longer scrolls the page when it mounts below the fold (cmdk scrolls its first item into view on mount).",

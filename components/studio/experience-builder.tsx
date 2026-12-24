@@ -196,7 +196,7 @@ import { Button } from "@/components/ui/button"
 ${composerData(c)}
 export default function AppLayout({ children }: { children: React.ReactNode }) {
   const [open, setOpen] = React.useState(false)
-${composerState(c)}  // Swap for chat from useChat${c.voice ? " and voice from your realtime provider" : ""}.
+${composerState(c)}  // Sample replies. For a real model, install @jds/agent-side-panel-ai-sdk and use useAiSdkPanel()${c.voice ? ";\n  // add voice from your realtime provider" : ""}.
   const ${c.voice ? "session" : "{ chat }"} = useSimulatedPanel()
   return (
     <>
